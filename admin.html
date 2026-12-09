@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ORANBAZ · Admin</title>
+<meta name="robots" content="noindex">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#13294b;--mint:#6fe3c9;--gold:#f5c84c;--ink:#13294b;--mut:#5d6b82;--bg:#eef2f7;--card:#fff;--line:#dfe5ee;--soft:#f5f7fb;--win:#14a37f;--lose:#e0664a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 "Plus Jakarta Sans",system-ui,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+.wrap{max-width:1100px;margin:0 auto;padding:0 max(4vw,14px)}
+header{background:linear-gradient(135deg,#13294b,#1d3d6b);color:#fff;padding:16px 0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.logo{font-weight:800;font-size:24px;color:#fff;text-decoration:none}.logo b{color:var(--mint)}.logo i{font-style:normal;color:var(--gold);font-size:15px;margin-left:8px}
+.top a{color:#b9c7dd;font-size:14px}
+main{padding:18px 0 40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+h1{font-size:28px;margin:0 0 8px}h2{font-size:19px;margin:0 0 10px}
+.mut{color:var(--mut);font-size:14px}
+.stats{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}@media(max-width:700px){.stats{grid-template-columns:repeat(2,1fr)}}
+.st{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}.st b{font-size:26px;display:block;line-height:1.1}.st span{color:var(--mut);font-size:13px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input[type=text],input[type=email],input[type=password],input[type=search],textarea,select{border:1px solid var(--line);background:var(--soft);border-radius:12px;min-height:44px;padding:0 12px;font-size:16px}
+textarea{width:100%;min-height:60px;padding:8px 10px;font-size:14px}
+.btn{border:0;border-radius:12px;min-height:40px;padding:0 14px;font-weight:700;cursor:pointer;background:var(--navy);color:#fff}
+.btn.mint{background:var(--mint);color:#0d2340}.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}.btn.red{background:transparent;border:1px solid var(--lose);color:var(--lose)}
+.btn.sm{min-height:34px;padding:0 10px;font-size:14px}
+.chips{display:flex;gap:8px;overflow-x:auto;margin-bottom:12px}
+.chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;font-weight:700;font-size:14px;cursor:pointer}.chip.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.u{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+.u .h{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;cursor:pointer}
+.u .nm{font-weight:800;font-size:17px}.u .em{color:var(--mut);font-size:14px;word-break:break-all}
+.bd{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:800}
+.bd.on{background:#e3f8f2;color:#0f8a6c}.bd.off{background:#fde8e2;color:#c4511f}.bd.adm{background:#fdf3d6;color:#a77b00}
+.meta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mut);margin-top:6px}
+.det{margin-top:10px;border-top:1px dashed var(--line);padding-top:10px}
+.f{background:var(--soft);border-radius:12px;padding:10px;margin-bottom:8px}.f b{display:block}.f ul{margin:4px 0 0;padding-left:18px;font-size:14px}
+.empty{padding:24px;text-align:center;color:var(--mut)}
+</style>
+</head>
+<body>
+<header><div class="wrap top"><a class="logo" href="./">ORAN<b>BAZ</b><i>ADMIN</i></a><span><a href="app.html">Uygulama</a> · <a href="#" id="out">Çıkış</a></span></div></header>
+<main class="wrap">
+  <div id="gate" class="card" hidden style="max-width:440px;margin:30px auto">
+    <h1>Admin girişi</h1>
+    <form id="fL"><input type="email" id="lM" placeholder="E-posta" style="width:100%;margin-bottom:8px" autocomplete="email"><input type="password" id="lP" placeholder="Şifre" style="width:100%;margin-bottom:10px" autocomplete="current-password"><button class="btn mint" style="width:100%">Giriş</button></form>
+    <p id="gM" class="mut" role="status"></p>
+  </div>
+  <div id="body" hidden>
+    <div class="stats" id="stats"></div>
+    <div class="card" style="margin-top:14px">
+      <div class="chips"><button class="chip on" data-t="uye">Üyeler</button><button class="chip" data-t="flt">Tüm filtreler</button></div>
+      <div class="row" style="margin-bottom:12px"><input type="search" id="q" placeholder="İsim, e-posta ya da filtre ara" style="flex:1"><select id="srt" aria-label="Sırala"><option value="yeni">En yeni kayıt</option><option value="onay">Telegram onayı bekleyenler</option><option value="giris">Son giriş</option><option value="bitis">Bitişi yakın</option><option value="filtre">En çok filtre</option></select></div>
+      <div id="list"></div>
+    </div>
+  </div>
+</main>
+<script>
+{
+const SB_URL="https://lyqvvndicmuwyoovrfpi.supabase.co",SB_KEY="sb_publishable_ssnFpSdKB_gyiIDtpaCYTQ_WxDbKuZD";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const P=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Istanbul",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date()).map(x=>[x.type,x.value]));
+const TODAY=`${P.year}-${P.month}-${P.day}`;
+const addD=(d,n)=>{const t=new Date(d+"T12:00:00Z");t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10)};
+const AY=["Oca","Şub","Mar","Nis","May","Haz","Tem","Ağu","Eyl","Eki","Kas","Ara"];
+const dl=d=>{if(!d)return"–";const[y,m,g]=d.slice(0,10).split("-");return `${+g} ${AY[+m-1]}${y!==P.year?" "+y:""}`};
+const dt=s=>{if(!s)return"hiç";const t=new Date(s);const f=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});return f.format(t)};
+let SB,ME=null,COLS=[],COLS2=[],U=[],F=[],tab="uye",open=new Set();
+const b2u=s=>{const b=atob(s.trim());const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
+async function decF(key,p){const r=await fetch(p,{cache:"no-store"});const u=b2u(await r.text());const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:u.slice(0,12)},key,u.slice(12));return JSON.parse(await new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream("gzip"))).text())}
+async function loadCols(k){try{const key=await crypto.subtle.importKey("raw",b2u(k),"AES-GCM",false,["decrypt"]);COLS=await decF(key,"e/cols.bin");try{COLS2=await decF(key,"e2/cols.bin")}catch(e){}}catch(e){COLS=[]}}
+const cn=(c,b)=>{const L=b===2?COLS2:COLS;return L[c]?`${L[c][0]} · ${L[c][1]}`:`Market #${c}`};
+const mode=c=>c.mode==="eq"?"tam oran":c.mode==="pct"?`± %${c.tol}`:`± ${c.tol}`;
+function fHtml(f,owner){const o=f.ayar||{};const op=[o.buro?`Büro ${o.buro}`:"",o.days?`son ${o.days} gün`:"",o.mbs==="12"||o.mbs==="mbs"?"MBS 1-2":"",o.lig==="same"?"aynı lig":""].filter(Boolean).join(" · ");
+  return `<div class="f"><b>${esc(f.ad)}</b>${owner?`<span class="mut">${esc(owner)} · </span>`:""}<span class="mut">${dt(f.guncel)}${op?" · "+esc(op):""}</span><ul>${(f.kosullar||[]).map(c=>`<li>${esc(cn(c.c,o.buro||1))} <b style="display:inline">${esc(mode(c))}</b></li>`).join("")}</ul></div>`}
+function stats(){const act=U.filter(u=>u.rol==="admin"||u.bitis>=TODAY).length;const ist=x=>new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Istanbul"}).format(new Date(x));const td=U.filter(u=>u.olusma&&ist(u.olusma)===TODAY).length;
+  const exp7=U.filter(u=>u.rol!=="admin"&&u.bitis>=TODAY&&u.bitis<=addD(TODAY,2)).length;
+  $("stats").innerHTML=[[U.length,"Toplam üye"],[act,"Aktif üyelik"],[td,"Bugün kayıt"],[U.filter(u=>!u.tg_onay&&u.rol!=="admin"&&u.bitis>=TODAY).length,"Telegram onayı bekleyen"],[exp7,"2 gün içinde bitecek"],[F.length,"Kayıtlı filtre"]].map(([n,t])=>`<div class="st"><b>${n}</b><span>${t}</span></div>`).join("")}
+function draw(){
+  const q=$("q").value.trim().toLocaleLowerCase("tr");const nm=Object.fromEntries(U.map(u=>[u.id,u.ad||u.email]));
+  if(tab==="flt"){const L=F.filter(f=>!q||(f.ad+" "+(nm[f.user_id]||"")).toLocaleLowerCase("tr").includes(q));
+    $("list").innerHTML=L.length?L.map(f=>fHtml(f,nm[f.user_id]||"?")).join(""):`<div class="empty">Filtre yok.</div>`;return}
+  const fc={};F.forEach(f=>fc[f.user_id]=(fc[f.user_id]||0)+1);
+  let L=U.filter(u=>!q||((u.ad||"")+" "+(u.email||"")).toLocaleLowerCase("tr").includes(q)||F.some(f=>f.user_id===u.id&&f.ad.toLocaleLowerCase("tr").includes(q)));
+  const s=$("srt").value;if(s==="onay")L=L.filter(u=>!u.tg_onay&&u.rol!=="admin");L.sort((a,b)=>s==="giris"?String(b.son_giris||"").localeCompare(String(a.son_giris||"")):s==="bitis"?a.bitis.localeCompare(b.bitis):s==="filtre"?(fc[b.id]||0)-(fc[a.id]||0):String(b.olusma).localeCompare(String(a.olusma)));
+  $("list").innerHTML=L.length?L.map(u=>{const on=u.rol==="admin"||u.bitis>=TODAY;const mine=F.filter(f=>f.user_id===u.id);
+    return `<div class="u" data-id="${u.id}"><div class="h" data-tg="${u.id}"><div><div class="nm">${esc(u.ad||"(isimsiz)")}</div><div class="em">${esc(u.email)}</div></div>
+    <div style="text-align:right">${u.rol==="admin"?`<span class="bd adm">ADMIN</span>`:on?`<span class="bd on">${dl(u.bitis)}'e kadar</span>`:`<span class="bd off">Bitti · ${dl(u.bitis)}</span>`}${u.rol!=="admin"?(u.tg_onay?`<div class="mut" style="color:var(--win)">✓ Telegram</div>`:`<div class="mut" style="color:var(--lose)">Telegram bekleniyor</div>`):""}<div class="mut">${mine.length} filtre</div></div></div>
+    <div class="meta"><span>Kayıt: ${dt(u.olusma)}</span><span>Son giriş: ${dt(u.son_giris)}</span></div>
+    ${open.has(u.id)?`<div class="det">${u.rol!=="admin"?`<div class="row" style="margin-bottom:10px"><span class="mut">Üyelik:</span><button class="btn sm mint" data-add="7">+7 gün</button><button class="btn sm mint" data-add="30">+30 gün</button><button class="btn sm mint" data-add="90">+90 gün</button><button class="btn sm red" data-end="1">Bitir</button></div>`:""}
+      ${u.rol!=="admin"?`<div class="row" style="margin-bottom:10px"><span class="mut">Telegram:</span>${u.tg_onay?`<button class="btn sm ghost" data-tg2="0">✓ Yazdı · geri al</button>`:`<button class="btn sm mint" data-tg2="1">Telegram'dan yazdı ✓</button>`}</div>`:""}
+      <div class="row" style="margin-bottom:10px"><span class="mut">Yetki:</span>${u.id===ME?`<span class="mut">Bu senin hesabın</span>`:u.rol==="admin"?`<button class="btn sm red" data-rol="uye">Adminlikten çıkar</button>`:`<button class="btn sm ghost" data-rol="admin">Admin yap</button>`}</div>
+      <textarea data-note placeholder="Bu üye hakkında notun (sadece sen görürsün)">${esc(u.not_admin||"")}</textarea><div class="row" style="margin:6px 0 12px"><button class="btn sm ghost" data-savenote>Notu kaydet</button><span class="mut" data-msg></span></div>
+      <h2>Filtreleri</h2>${mine.length?mine.map(f=>fHtml(f)).join(""):`<div class="mut">Henüz filtre kaydetmemiş.</div>`}</div>`:""}</div>`}).join(""):`<div class="empty">Üye bulunamadı.</div>`}
+async function refresh(){
+  const [{data:u},{data:f}]=await Promise.all([SB.from("profiles").select("*"),SB.from("filtreler").select("*").order("guncel",{ascending:false})]);
+  U=u||[];F=f||[];stats();draw()}
+async function upd(id,patch,el){const {error}=await SB.from("profiles").update(patch).eq("id",id);if(error){alert("Kaydedilemedi: "+error.message);return}
+  const u=U.find(x=>x.id===id);Object.assign(u,patch);stats();draw();const m=document.querySelector(`[data-id="${id}"] [data-msg]`);if(m)m.textContent="Kaydedildi."}
+$("list").addEventListener("click",e=>{const card=e.target.closest("[data-id]");if(!card)return;const id=card.dataset.id;const u=U.find(x=>x.id===id);
+  if(e.target.closest("[data-tg]")){open.has(id)?open.delete(id):open.add(id);draw();return}
+  const a=e.target.closest("[data-add]");if(a){const base=u.bitis>=TODAY?u.bitis:addD(TODAY,-1);upd(id,{bitis:addD(base,+a.dataset.add)});return}
+  if(e.target.closest("[data-end]")){if(confirmEnd(card))upd(id,{bitis:addD(TODAY,-1)});return}
+  const t2=e.target.closest("[data-tg2]");if(t2){upd(id,{tg_onay:t2.dataset.tg2==="1"});return}
+  const r=e.target.closest("[data-rol]");if(r){if(!r.dataset.ok){r.dataset.ok=1;r.textContent=r.dataset.rol==="admin"?"Emin misin? Admin yap":"Emin misin? Çıkar";return}upd(id,{rol:r.dataset.rol});return}
+  if(e.target.closest("[data-savenote]"))upd(id,{not_admin:card.querySelector("[data-note]").value})});
+function confirmEnd(card){const b=card.querySelector("[data-end]");if(b.dataset.ok)return true;b.dataset.ok=1;b.textContent="Emin misin? Bitir";return false}
+document.querySelectorAll("[data-t]").forEach(b=>b.addEventListener("click",()=>{tab=b.dataset.t;document.querySelectorAll("[data-t]").forEach(x=>x.classList.toggle("on",x===b));$("srt").hidden=tab!=="uye";draw()}));
+$("q").addEventListener("input",draw);$("srt").addEventListener("change",draw);
+$("out").addEventListener("click",async e=>{e.preventDefault();await SB.auth.signOut();location.reload()});
+async function enter(user){ME=user.id;
+  const {data:p}=await SB.from("profiles").select("rol").eq("id",user.id).maybeSingle();
+  if(!p||p.rol!=="admin"){$("gate").hidden=false;$("gM").textContent="Bu hesap admin değil.";return}
+  $("gate").hidden=true;$("body").hidden=false;
+  const {data:a}=await SB.from("anahtar").select("k").eq("id",1).maybeSingle();if(a)await loadCols(a.k);
+  refresh();setInterval(refresh,60000)}
+$("fL").addEventListener("submit",async e=>{e.preventDefault();$("gM").textContent="Giriş yapılıyor…";const {data,error}=await SB.auth.signInWithPassword({email:$("lM").value.trim(),password:$("lP").value});
+  if(error){$("gM").textContent="E-posta ya da şifre hatalı.";return}enter(data.user)});
+(async()=>{if(!window.supabase||SB_URL.indexOf("supabase")<0){$("gate").hidden=false;$("gM").textContent="Veritabanı henüz bağlanmadı.";return}
+  SB=window.supabase.createClient(SB_URL,SB_KEY);const {data:{session}}=await SB.auth.getSession();if(session)enter(session.user);else $("gate").hidden=false})();
+}
+</script>
+</body>
+</html>

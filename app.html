@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ORANBAZ · Uygulama</title>
+<meta name="robots" content="noindex">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ORANBAZ'ın kendi dili: kısa, net, maç defteri gibi
+   IDEA: oynanmamış maçın açılış oranından geçmiş ikizlerine giden bir analiz masası
+   PICTURE: çalışan araç kendisi: maç kartı, koşul satırları ve ikiz tablosu
+   COLOUR: ORANBAZ markası: lacivert başlık, nane yeşili vurgu, altın favori; sonuç rozetleri mor (gol şöleni) ve turuncu (sürpriz)
+   TYPE: Plus Jakarta Sans; LAYOUT: tek sütun, telefon önce, 1100px'e kadar */
+:root{color-scheme:light dark;--bg:light-dark(#eef2f7,#0a1322);--card:light-dark(#ffffff,#121f36);--ink:light-dark(#13294b,#e6edf8);--mut:light-dark(#5d6b82,#9aa8bf);--line:light-dark(#dfe5ee,#22314d);--soft:light-dark(#f5f7fb,#0f1a2e);--navy:#13294b;--mint:#6fe3c9;--gold:#f5c84c;--win:light-dark(#1f8a4c,#4ade80);--lose:light-dark(#c93c3c,#f87171);--draw:light-dark(#a8741a,#f5c84c);--pur:#8b3dff;--org:#f26a1b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+.wrap{max-width:1100px;margin:0 auto;padding:0 max(4vw,14px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:linear-gradient(135deg,#13294b,#1d3d6b);color:#fff}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:16px}
+.logo{font-weight:800;font-size:26px;letter-spacing:.5px}.logo b{color:var(--mint)}
+.upd{font-size:13px;color:#b9c7dd;text-align:right}@media(max-width:500px){.upd{max-width:170px}}
+nav{display:flex;gap:6px;overflow-x:auto;padding:14px 0 0;scrollbar-width:none}
+nav a{flex:none;color:#cfdaec;text-decoration:none;font-weight:700;font-size:15px;padding:10px 14px;border-radius:12px 12px 0 0;min-height:44px;display:flex;align-items:center}
+nav a.on{background:var(--bg);color:var(--ink)}
+nav a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+</style>
+<header><div class="wrap">
+  <div class="top"><a class="logo" href="./" style="color:#fff;text-decoration:none">ORAN<b>BAZ</b></a><div class="upd" id="upd">Veriler yükleniyor…</div></div>
+  <nav aria-label="Bölümler"><a href="#maclar" id="nMaclar">Maçlar</a><a href="#analiz" id="nAnaliz">Analiz</a><a href="#secim" id="nSecim">Seçimler</a><a href="#filtrelerim" id="nFiltre">Filtrelerim</a><a href="#nasil" id="nNasil">Nasıl çalışır</a></nav>
+</div></header>
+
+<style>
+main{padding:20px 0 40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:16px}
+h1{font-size:clamp(26px,4vw,36px);line-height:1.1;margin:0 0 6px;text-wrap:balance}
+h2{font-size:20px;margin:0 0 10px}
+.mut{color:var(--mut);font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{border:0;border-radius:12px;min-height:44px;padding:0 16px;font-weight:700;cursor:pointer;background:var(--navy);color:#fff}
+.btn.mint{background:var(--mint);color:#0d2340}.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px}
+input[type=text],input[type=email],input[type=password],input[type=number],input[type=search],select,textarea{border:1px solid var(--line);background:var(--soft);border-radius:12px;min-height:44px;padding:0 12px;font-size:16px}
+textarea{width:100%;min-height:90px;padding:10px;font:500 14px/1.4 ui-monospace,monospace}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
+.chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;font-weight:700;font-size:14px;cursor:pointer;min-height:40px}
+.chip.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.prog{height:6px;background:var(--line);border-radius:6px;overflow:hidden;margin:10px 0}.prog i{display:block;height:100%;width:0;background:var(--mint);transition:width .2s}
+.empty{padding:28px 10px;text-align:center;color:var(--mut)}
+</style>
+<main class="wrap">
+<div id="gate" class="card" hidden style="max-width:460px;margin:30px auto">
+  <div class="chips" role="tablist" style="margin-bottom:14px"><button class="chip on" data-gt="giris">Giriş yap</button><button class="chip" data-gt="kayit">Kayıt ol</button></div>
+  <form id="fGiris" class="gf" autocomplete="on">
+    <h1>Üye girişi</h1>
+    <label class="fl">E-posta<input type="email" id="lMail" autocomplete="email" required></label>
+    <label class="fl">Şifre<input type="password" id="lPass" autocomplete="current-password" required></label>
+    <button class="btn mint wide">Giriş yap</button>
+    <p class="mut" style="margin:10px 0 0"><a href="#" id="aUnut">Şifremi unuttum</a> · <a href="#" id="aKod">Erişim kodum var</a></p>
+  </form>
+  <form id="fKayit" class="gf" hidden autocomplete="on">
+    <h1>Kayıt ol</h1>
+    <p class="mut" style="margin-top:0">Kayıt olunca <b>7 gün ücretsiz</b> kullanırsın. Sonrası haftalık <b>250 TL</b>.</p>
+    <div class="tgn"><b>Önemli:</b> Kayıt olduktan sonra Telegram'dan bize özelden <b>"Kayıt oldum – Ad Soyad"</b> yaz. Telegram'dan yazmayan üyelerin üyeliği sonlandırılır.</div>
+    <label class="fl">Ad soyad<input type="text" id="kAd" autocomplete="name" required maxlength="60"></label>
+    <label class="fl">E-posta<input type="email" id="kMail" autocomplete="email" required></label>
+    <label class="fl">Şifre (en az 6 karakter)<input type="password" id="kPass" autocomplete="new-password" minlength="6" required></label>
+    <label class="mut" style="display:flex;gap:10px;align-items:flex-start;margin:6px 0 12px"><input type="checkbox" id="kOk" required style="width:20px;height:20px;flex:none;margin-top:2px;accent-color:#13294b"> <span>Ad, e-posta ve kaydettiğim filtrelerin üyelik yönetimi ve destek için saklanmasını ve ORANBAZ yöneticisi tarafından görülebilmesini kabul ediyorum.</span></label>
+    <button class="btn mint wide">Kayıt ol</button>
+  </form>
+  <form id="fYeni" class="gf" hidden>
+    <h1>Yeni şifre</h1>
+    <label class="fl">Yeni şifre<input type="password" id="nPass" autocomplete="new-password" minlength="6" required></label>
+    <button class="btn mint wide">Şifreyi kaydet</button>
+  </form>
+  <form id="gForm" class="gf" hidden autocomplete="off">
+    <h1>Kodla giriş</h1>
+    <div class="row"><input type="text" id="gCode" placeholder="XXXXX-XXXXX" aria-label="Erişim kodu" style="flex:1;text-transform:uppercase;letter-spacing:2px" autocapitalize="characters" spellcheck="false"><button class="btn mint" id="gBtn">Giriş</button></div>
+  </form>
+  <div id="fBitti" class="gf" hidden>
+    <h1>Üyeliğin sona erdi</h1>
+    <p>Üyelik ücreti <b>haftalık 250 TL</b>.</p><p class="mut">Üyeliğini uzatmak için Telegram'dan bize yaz; ödemen onaylanınca hesabın aynı e-postayla hemen açılır, kayıtlı filtrelerin silinmez.</p>
+    <div class="row"><a class="btn mint" href="https://t.me/as1709699" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none">Telegram'a git</a><button class="btn ghost" id="bCikis2" type="button">Çıkış</button></div>
+  </div>
+  <p id="gMsg" class="mut" role="status" style="min-height:22px;margin:12px 0 0"></p>
+  <p class="mut" style="margin:6px 0 0"><a href="./">← Ana sayfaya dön</a></p>
+</div>
+<style>.tgn{background:color-mix(in srgb,#f5c84c 18%,var(--card));border:1px solid color-mix(in srgb,#f5c84c 55%,var(--line));border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:12px}.fl{display:grid;gap:4px;font-size:14px;color:var(--mut);margin-bottom:10px}.fl input{width:100%}.wide{width:100%}</style>
+<div id="buroBar" class="chips" hidden style="margin-bottom:12px;align-items:center"><span class="mut" style="flex:none;align-self:center">Veri:</span><button class="chip" data-bu="1">Büro 1</button><button class="chip" data-bu="2">Büro 2</button></div>
+<div id="tgBan" class="card tgn" hidden style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between">
+  <span><b>Üyeliğini onaylat:</b> Telegram'dan bize özelden <b>"Kayıt oldum – <span id="tgAd"></span>"</b> yaz. Yazmayan üyelerin üyeliği sonlandırılır.</span>
+  <a class="btn mint sm" href="https://t.me/as1709699" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none">Telegram'a git</a>
+</div>
+<div id="loading" class="card" hidden><b>Açılış oranı arşivi yükleniyor</b><div class="prog"><i id="pbar"></i></div><div class="mut" id="ptxt">Başlıyor…</div></div>
+
+<style>
+.mlist{display:grid;gap:8px}
+.m{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:4px 12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;cursor:pointer;text-align:left;width:100%}
+.m:hover{border-color:var(--mint)}
+.m .t{font-weight:800;font-size:17px}.m .lg{font-size:12px;color:var(--mut);display:block}
+.m .tm{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.od{display:flex;gap:6px}.od span{min-width:46px;text-align:center;background:var(--soft);border-radius:8px;padding:4px 6px;font-size:13px;font-weight:700}
+.od span small{display:block;font-size:10px;color:var(--mut);font-weight:700}
+.mbs{display:inline-block;font-size:11px;font-weight:800;border-radius:6px;padding:1px 6px;background:var(--gold);color:#3b2a00;margin-left:6px;vertical-align:1px}
+.live{color:var(--org);font-size:12px;font-weight:800;margin-left:6px}
+@media(max-width:640px){.m{grid-template-columns:48px minmax(0,1fr)}.od{grid-column:1/-1;justify-content:flex-end}}
+</style>
+<section id="vMaclar" hidden>
+  <div class="card">
+    <h1>Maçlar</h1>
+    <p class="mut" style="margin:0 0 14px">Bir maç seç; açılış oranlarından kendi filtreni kur, geçmişteki oran ikizlerini tabloda gör. ✓ işaretli günler oynanmış maçlardır: filtreni sonucu belli maçlarda test edebilirsin.</p>
+    <div class="chips" id="dayChips"></div>
+    <div class="row" style="margin-top:12px">
+      <input type="search" id="q" placeholder="Takım veya lig ara" style="flex:1 1 220px">
+      <select id="mbsSel" aria-label="MBS"><option value="12">MBS 1-2</option><option value="all">Tüm MBS</option></select>
+    </div>
+  </div>
+  <div class="mlist" id="mlist"></div>
+</section>
+
+<style>
+.mnav{display:flex;gap:8px;align-items:center;margin-bottom:10px}.mnav .chip{background:var(--card)}.mnav .sp{flex:1}.mnav .nx{background:#13294b;color:#fff;border-color:#13294b}.mnav button:disabled{opacity:.4;cursor:default}
+.m.last{outline:3px solid var(--mint);outline-offset:-3px}
+.mhead{background:linear-gradient(135deg,#13294b,#1d3d6b);color:#fff;border:0}
+.mhead h1{color:#fff;margin-top:4px}.mhead .mut{color:#b9c7dd}
+.fav{color:var(--gold);font-weight:800}
+.cond{display:grid;grid-template-columns:minmax(0,1fr) 84px 124px 96px 40px;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.cond .nm b{display:block}.cond .nm span{font-size:13px;color:var(--mut)}
+.cond .tv{font-weight:800;font-size:20px;text-align:right}
+.cond .rg{font-size:13px;color:var(--mut);text-align:right;white-space:nowrap}
+.x{border:0;background:transparent;font-size:22px;cursor:pointer;color:var(--mut);min-height:40px}
+.cond input,.cond select{width:100%}
+@media(max-width:640px){.cond{grid-template-columns:minmax(0,1fr) 112px 84px 40px}.cond input{padding:0 8px}.cond .nm{grid-column:1/4;grid-row:1}.cond .x{grid-row:1;grid-column:4}.cond .tv{text-align:left;grid-row:2;grid-column:1}.cond select{grid-row:2;grid-column:2}.cond input{grid-row:2;grid-column:3}}
+.mk{border-top:1px solid var(--line)}.mk summary{cursor:pointer;padding:12px 4px;font-weight:700;list-style:none;display:flex;justify-content:space-between}
+.mk summary::after{content:"+";color:var(--mut)}.mk[open] summary::after{content:"−"}
+.outs{display:flex;flex-wrap:wrap;gap:8px;padding:0 0 12px}
+.ob{border:1px solid var(--line);background:var(--soft);border-radius:10px;padding:6px 12px;cursor:pointer;min-height:44px;text-align:center}
+.ob small{display:block;font-size:12px;color:var(--mut)}.ob b{font-size:16px}
+.ob.on{border-color:var(--mint);background:color-mix(in srgb,var(--mint) 25%,var(--card))}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.opts label{font-size:13px;color:var(--mut);display:grid;gap:4px}
+</style>
+<section id="vAnaliz" hidden>
+  <div id="aEmpty" class="card empty">Önce <a href="#maclar">Maçlar</a> bölümünden oynanmamış bir maç seç.</div>
+  <div id="aBody" hidden>
+    <div class="mnav"><button class="chip" id="bBack">← Geri</button><span class="sp"></span><button class="chip" id="bPrev" aria-label="Önceki maç">‹ Önceki</button><button class="chip nx" id="bNext">Sıradaki maç ›</button></div>
+    <div class="card mhead" id="mhead"></div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between"><h2 style="margin:0">Filtre koşulları</h2><span class="mut" id="condCount"></span></div>
+      <div id="conds"></div>
+      <div class="row" style="margin-top:12px">
+        <span class="mut">Yeni koşul toleransı</span>
+        <select id="defMode" aria-label="Eşleşme türü"><option value="abs">Aralık ±</option><option value="pct">Yüzde ±%</option><option value="eq">Tam oran</option></select>
+        <input type="number" id="defTol" value="0.05" step="0.01" min="0" inputmode="decimal" style="width:96px" aria-label="Tolerans">
+        <button class="btn ghost sm" id="applyAll">Hepsine uygula</button>
+      </div>
+      <div class="opts" style="margin-top:14px">
+        <label>Dönem<select id="oDays"><option value="7">Son 7 gün</option><option value="15">Son 15 gün</option><option value="30">Son 30 gün</option><option value="45" selected>Son 45 gün</option><option value="90">Son 90 gün</option><option value="9999">Tüm arşiv</option></select></label>
+        <label>MBS<select id="oMbs"><option value="12">MBS 1-2</option><option value="all">Tüm MBS</option></select></label>
+        <label>Lig<select id="oLig"><option value="all">Bütün ligler</option><option value="same">Sadece bu lig</option></select></label>
+        <label>Oynanmış maç testi<select id="oZam"><option value="pre">Sadece maçtan önceki günler</option><option value="all">Bütün arşiv</option></select></label>
+      </div>
+      <div id="savedQuick" class="chips" style="margin-top:14px"></div>
+      <div class="row" style="margin-top:12px">
+        <input type="text" id="fName" placeholder="Filtre adı (ör. VVD4)" maxlength="40" style="flex:1 1 200px">
+        <button class="btn mint" id="saveF">Filtreyi kaydet</button>
+      </div>
+      <div class="mut" id="saveMsg" role="status"></div>
+    </div>
+<div id="vSonuc" hidden>
+  <div class="card">
+    <div class="row" style="justify-content:space-between"><h2 style="margin:0" id="resTitle">Geçmişteki oran ikizleri</h2><span class="mut" id="resInfo"></span></div>
+    <div id="resBody" style="margin-top:12px"></div>
+  </div>
+</div>
+    <div class="card">
+      <h2>Oran ekle</h2>
+      <p class="mut" style="margin:0 0 10px">Bir orana dokun, koşullara eklensin. Tekrar dokunursan çıkar.</p>
+      <div class="chips" id="quick"></div>
+      <input type="search" id="mq" placeholder="Market ara (ör. korner, ilk yarı, handikap)" style="width:100%;margin-top:10px">
+      <div id="markets" style="margin-top:6px"></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.kp{background:var(--soft);border-radius:14px;padding:12px}
+.kp b{font-size:24px;font-weight:800;display:block;line-height:1.1}.kp span{font-size:13px;color:var(--mut)}
+.kp i{display:block;height:6px;border-radius:6px;background:var(--line);margin-top:8px;overflow:hidden}.kp i em{display:block;height:100%;background:var(--mint)}
+.grid9{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;max-width:360px}
+.grid9 div{background:var(--soft);border-radius:10px;padding:8px;text-align:center;font-size:13px}.grid9 b{display:block;font-size:17px}
+.grid9 .sp{background:color-mix(in srgb,var(--org) 22%,var(--card))}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:12px;color:var(--mut);font-weight:700;padding:10px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.n,th.n{text-align:right;white-space:nowrap}
+.tm2 b{display:block}.tm2 span{color:var(--mut);font-size:13px}
+.sc{display:inline-block;min-width:54px;text-align:center;border-radius:10px;padding:4px 8px;font-weight:800;background:var(--navy);color:#fff}
+.sc.big{background:linear-gradient(135deg,#8b3dff,#b04dff)}
+.im{display:inline-block;min-width:46px;text-align:center;border:2px solid #3a7ca5;border-radius:10px;padding:2px 6px;font-weight:800}
+.im.sp{border:0;background:linear-gradient(135deg,#f59e0b,#f2541b);color:#fff}
+tr.rsp{background:color-mix(in srgb,var(--org) 9%,transparent)}tr.rbig{background:color-mix(in srgb,var(--pur) 7%,transparent)}
+.dt{white-space:nowrap}.dt span{display:block;color:var(--mut);font-size:12px}
+.lgb{display:inline-block;background:var(--soft);border-radius:8px;padding:2px 8px;font-size:12px;font-weight:700;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+</style>
+
+
+<section id="vSecim" hidden>
+  <div class="card mhead"><div class="mut">ORANBAZ seçimleri · Büro 1 verisi</div><h1>Günün seçimleri</h1><div class="mut" id="sUpd"></div></div>
+  <div class="card"><h2>Oynanmamış</h2><div id="sUp"></div></div>
+  <div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Son 14 günün karnesi</h2><span id="sSum" class="mut"></span></div><div id="sPast" style="margin-top:10px"></div>
+  <p class="mut">Her seçim maç gününden önceki maçlara bakılarak yapılır; sonradan değiştirilmez. Tahmin değildir, bilgi amaçlıdır.</p></div>
+</section>
+
+<section id="vFiltre" hidden>
+  <div class="card">
+    <h1>Filtrelerim</h1>
+    <p class="mut" style="margin:0">Kaydettiğin filtreler bu cihazda, bu tarayıcıda saklanır. Başka cihaza taşımak için aşağıdaki filtre kodunu kopyala.</p>
+  </div>
+  <div id="flist"></div>
+  <div class="card">
+    <h2>Günü tara</h2>
+    <p class="mut" style="margin:0 0 10px">Bir filtreyi seçilen günün bütün oynanmamış maçlarına uygula, en güçlü ikizleri olan maçları bul.</p>
+    <div class="opts">
+      <label>Filtre<select id="tF"></select></label>
+      <label>Gün<select id="tDay"></select></label>
+      <label>Sırala<select id="tMet"><option value="uk">2,5 Üst + KG Var</option><option value="u">2,5 Üst</option><option value="kg">KG Var</option><option value="sp">Sürpriz 2/1 · 1/2</option><option value="m1">MS 1</option><option value="m2">MS 2</option></select></label>
+      <label>En az eşleşme<input type="number" id="tMin" value="3" min="1" step="1"></label>
+      <label>Marketi eksik maçlar<select id="tEks"><option value="atla">Listeye alma</option><option value="uygula">Eksik marketsiz uygula</option></select></label>
+    </div>
+    <button class="btn mint" id="tRun" style="margin-top:12px">Tara</button>
+    <div id="tOut" style="margin-top:12px"></div>
+  </div>
+  <div class="card">
+    <h2>Filtre kodu</h2>
+    <textarea id="fCode" aria-label="Filtre kodu"></textarea>
+    <div class="row" style="margin-top:8px"><button class="btn ghost sm" id="cCopy">Kopyala</button><button class="btn ghost sm" id="cLoad">Koddan içe aktar</button><span class="mut" id="cMsg" role="status"></span></div>
+  </div>
+</section>
+
+<section id="vNasil" hidden>
+  <div class="card">
+    <h1>Nasıl çalışır?</h1>
+    <p>ORANBAZ her maçın <b>kesin açılış oranlarını</b> açıldığı anda kaydeder. Geç yakalanan oranlar arşive girmez. Oynanan maçların skoru, İY/MS sonucu ve korner sayısı aynı satırda durur.</p>
+    <p><b>1.</b> Maçlar bölümünden oynanmamış bir maç seç.<br><b>2.</b> Oran ekle kısmından istediğin marketlere dokun. Her oran bir koşul olur.<br><b>3.</b> Her koşul için eşleşme türünü seç: <b>Aralık ±</b> (1.55 ± 0.05 → 1.50–1.60), <b>Yüzde ±%</b> (1.55 ± %3 → 1.50–1.60) ya da <b>Tam oran</b> (sadece 1.55).<br><b>4.</b> Bütün koşullara uyan geçmiş maçlar, sonuçlarıyla birlikte tabloda listelenir.<br><b>5.</b> Beğendiğin filtreyi adıyla kaydet; başka maçlara tek dokunuşla uygula ya da bütün günü tara.</p>
+    <p class="mut">Tablolar geçmiş verinin özetidir; tahmin değildir, bilgi amaçlıdır. Kazanç garantisi yoktur. 18 yaş altı bahis oynayamaz, sorumlu oyna.</p>
+  </div>
+</section>
+</main>
+<footer class="wrap mut" style="padding:0 0 30px;font-size:13px">ORANBAZ · Tahmin değildir, bilgi amaçlıdır · 18+</footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const AY=["Oca","Şub","Mar","Nis","May","Haz","Tem","Ağu","Eyl","Eki","Kas","Ara"],GN=["Paz","Pzt","Sal","Çar","Per","Cum","Cmt"];
+const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Istanbul",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}).formatToParts(new Date());
+const P=Object.fromEntries(parts.map(p=>[p.type,p.value]));
+const TODAY=`${P.year}-${P.month}-${P.day}`,NOWM=(+P.hour%24)*60+ +P.minute;
+const dnum=s=>{const[y,m,d]=s.split("-").map(Number);return Date.UTC(y,m-1,d)/864e5};
+const dlab=s=>{const[y,m,d]=s.split("-").map(Number);const w=new Date(Date.UTC(y,m-1,d)).getUTCDay();return `${d} ${AY[m-1]} ${GN[w]}`};
+const dshort=s=>{const[y,m,d]=s.split("-");return `${d}.${m}.${y}`};
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
+
+let SB=null,USER=null,PROF=null;
+const SB_URL="https://lyqvvndicmuwyoovrfpi.supabase.co",SB_KEY="sb_publishable_ssnFpSdKB_gyiIDtpaCYTQ_WxDbKuZD";
+const _lsSet=LS.set.bind(LS);LS.set=function(k,v){const prev=k==="ob_saved"?LS.get(k,[]):null;const r=_lsSet(k,v);if(k==="ob_saved"&&SB&&USER)syncF(prev,v).catch(()=>{});return r};
+async function syncF(prev,next){const pm=new Map(prev.map(f=>[f.name,JSON.stringify(f)]));const nn=new Set(next.map(f=>f.name));
+  const dk=f=>((f.opts&&f.opts.buro)===2?"B2·":"")+f.name;const key=f=>dk(f);const pm2=new Map(prev.map(f=>[key(f),JSON.stringify(f)]));const up=next.filter(f=>pm2.get(key(f))!==JSON.stringify(f)).map(f=>({user_id:USER.id,ad:dk(f),kosullar:f.conds,ayar:f.opts||null,guncel:new Date().toISOString()}));
+  if(up.length)await SB.from("filtreler").upsert(up,{onConflict:"user_id,ad"});
+  const nk=new Set(next.map(key));const del=prev.filter(f=>!nk.has(key(f))).map(dk);if(del.length)await SB.from("filtreler").delete().eq("user_id",USER.id).in("ad",del)}
+let COLS=[],ALL=[],PAST=[],UP=[],cur=null,conds=[],selDay=null,MK=[];
+const ci=(m,o)=>COLS.findIndex(c=>c[0]===m&&c[1]===o);
+let C={};
+function sc(s){const m=/^(\d+)-(\d+)$/.exec(s||"");return m?[+m[1],+m[2]]:null}
+function imRes(r){if(!r.hs||!r.is)return"";const f=(a,b)=>a>b?"1":a<b?"2":"X";return f(r.is[0],r.is[1])+"/"+f(r.hs[0],r.hs[1])}
+
+let KEY=null,SEC=[],KEXP="";
+const b2u=s=>{const b=atob(s.trim());const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
+const normC=c=>String(c||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+async function sha(t){const h=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return[...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+async function gunzipJ(u){return JSON.parse(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream("gzip"))).text())}
+async function dec(p){const u=b2u(await getTxt(p));const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:u.slice(0,12)},KEY,u.slice(12));return gunzipJ(new Uint8Array(pt))}
+async function login(code){
+  const n=normC(code);if(n.length<8)throw new Error("kod");
+  const kj=JSON.parse(await getTxt("k.json"));const id=(await sha("oranbaz:"+n)).slice(0,8);
+  const e=kj.k.find(x=>x.i===id);if(!e)throw new Error("kod");if(e.e<TODAY)throw new Error("sure");
+  const base=await crypto.subtle.importKey("raw",new TextEncoder().encode(n),"PBKDF2",false,["deriveKey"]);
+  const kek=await crypto.subtle.deriveKey({name:"PBKDF2",salt:b2u(e.s),iterations:kj.it,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["decrypt"]);
+  const w=b2u(e.w);let raw;try{raw=await crypto.subtle.decrypt({name:"AES-GCM",iv:w.slice(0,12)},kek,w.slice(12))}catch(x){throw new Error("kod")}
+  KEY=await crypto.subtle.importKey("raw",raw,"AES-GCM",false,["decrypt"]);KEXP=e.e}
+async function getTxt(p){const r=await fetch(p,{cache:"no-store"});if(!r.ok)throw new Error(p);return r.text()}
+async function unpack(b64){const bin=atob(b64.trim());const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return JSON.parse(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream("gzip"))).text())}
+
+let BURO=1;const BS={};const LK=()=>"ob_last"+(BURO===2?"_b2":"");const fb=f=>((f.opts&&f.opts.buro)||1);
+const ciIn=(cols,m,o)=>cols.findIndex(c=>(c[0]===m&&c[1]===o)||(c[3]&&c[3][0]===m&&c[3][1]===o));
+async function loadB(b){
+  if(BS[b])return BS[b];
+  const P=b===1?"e/":"e2/";$("loading").hidden=false;$("pbar").style.width="0";$("ptxt").textContent="Başlıyor…";
+  const cols=await dec(P+"cols.bin");const idx=await dec(P+"index.bin");
+  if(b===1){SEC=await dec("e/secim.bin");$("sUpd").textContent="Son güncelleme: "+idx.upd}
+  const days=idx.days.map(x=>x[0]).filter(d=>dnum(d)>=dnum(TODAY)-120);const all=[];let done=0;
+  await Promise.all(days.map(async d=>{
+    const rows=await dec(P+d+".bin");
+    for(const a of rows){const o={};for(const k in a[9])o[k]=+a[9][k];
+      const r={k:a[0],d,s:a[1],l:a[2],e:a[3],p:a[4],m:a[5],iy:a[6],ms:a[7],ko:a[8],o};
+      r.hs=sc(r.ms);r.is=sc(r.iy);r.im=imRes(r);all.push(r)}
+    done++;$("pbar").style.width=(done/days.length*100)+"%";$("ptxt").textContent=`${done}/${days.length} gün yüklendi`;
+  }));
+  const S={COLS:cols,ALL:all};
+  S.C={m1:ciIn(cols,"Maç Sonucu","MS 1"),mx:ciIn(cols,"Maç Sonucu","MS X"),m2:ciIn(cols,"Maç Sonucu","MS 2"),u25:ciIn(cols,"2,5 Gol Alt/Üst","Üst"),a25:ciIn(cols,"2,5 Gol Alt/Üst","Alt"),kg:ciIn(cols,"Karşılıklı Gol","Var"),kgy:ciIn(cols,"Karşılıklı Gol","Yok"),uv:ciIn(cols,"2,5 Alt/Üst ve Karşılıklı Gol","Üst & Var"),iy15:ciIn(cols,"1. Yarı 1,5 Gol Alt/Üst","Üst")};
+  S.PAST=all.filter(r=>r.hs).sort((a,b)=>b.d.localeCompare(a.d)||b.s.localeCompare(a.s));
+  S.UP=all.filter(r=>!r.hs&&r.d>=TODAY).sort((a,b)=>a.d.localeCompare(b.d)||a.s.localeCompare(b.s));
+  const ord=[];const seen={};cols.forEach((c,i)=>{if(!seen[c[0]]){seen[c[0]]=[];ord.push(c[0])}seen[c[0]].push(i)});S.MK=ord.map(n=>({n,ids:seen[n]}));
+  $("loading").hidden=true;BS[b]=S;return S}
+function hdr(){$("upd").innerHTML=`Büro ${BURO} · ${PAST.length} oynanmış · ${UP.length} oynanmamış maç<br>${PROF?esc(PROF.ad)+" · ":""}${PROF&&PROF.rol==="admin"?`<a href="admin.html" style="color:#f5c84c">Admin paneli</a>`:`Üyelik: ${esc(dlab(KEXP))} tarihine kadar`} · <a href="#" id="logout" style="color:#6fe3c9">Çıkış</a>`;$("logout").onclick=e=>{e.preventDefault();cikis()}}
+function useB(b){const S=BS[b];BURO=b;COLS=S.COLS;ALL=S.ALL;PAST=S.PAST;UP=S.UP;MK=S.MK;C=S.C;
+  document.querySelectorAll("[data-bu]").forEach(x=>x.classList.toggle("on",+x.dataset.bu===b));
+  $("mbsSel").hidden=b===2;$("oMbs").closest("label").hidden=b===2;$("buroBar").hidden=false;hdr()}
+/* filtre koşullarını market adıyla seçili büroya taşı */
+function nmOf(c){return c.nm||((BS[1]&&BS[1].COLS[c.c])?BS[1].COLS[c.c].slice(0,2):null)}
+function mapConds(L){return (L||[]).map(c=>({...c}))}
+async function switchBuro(b){if(b===BURO)return;try{await loadB(b)}catch(e){$("ptxt").textContent="Büro verisi yüklenemedi.";return}
+  useB(b);conds=LS.get(LK(),[])||[];cur=null;selDay=null;navList=[];LS.set("ob_buro",b);LS.set(LK(),conds);
+  if(location.hash==="#analiz"||location.hash==="#secim")location.hash="maclar";else route()}
+async function load(){
+  $("gate").hidden=true;
+  await loadB(1);let b=+LS.get("ob_buro",1)||1;
+  if(b===2){try{await loadB(2)}catch(e){b=1}}
+  useB(b);route();
+}
+
+/* ---------- Maçlar ---------- */
+function upDays(){return [...new Set(UP.map(r=>r.d))]}
+function allDays(){const past=[...new Set(PAST.map(r=>r.d))].filter(d=>d<TODAY).sort().slice(-7);return [...new Set([...past,...upDays()])].sort()}
+function dayRows(d){return ALL.filter(r=>r.d===d).sort((a,b)=>a.s.localeCompare(b.s))}
+const hit={uk:r=>r.hs[0]+r.hs[1]>2&&r.hs[0]>0&&r.hs[1]>0,u:r=>r.hs[0]+r.hs[1]>2,kg:r=>r.hs[0]>0&&r.hs[1]>0,sp:r=>r.im==="2/1"||r.im==="1/2",m1:r=>r.hs[0]>r.hs[1],m2:r=>r.hs[0]<r.hs[1]};
+function mbsOk(r,v){return BURO===2||v==="all"||r.m==1||r.m==2}
+function drawMaclar(){
+  const ds=allDays();if(!selDay||!ds.includes(selDay))selDay=ds.includes(TODAY)?TODAY:upDays()[0]||ds[ds.length-1];
+  const v=$("mbsSel").value;
+  $("dayChips").innerHTML=ds.map(d=>{const n=dayRows(d).filter(r=>mbsOk(r,v)).length;return `<button class="chip${d===selDay?" on":""}" data-d="${d}">${d===TODAY?"Bugün":esc(dlab(d))}${d<TODAY?" ✓":""} · ${n}</button>`}).join("");
+  const q=$("q").value.trim().toLocaleLowerCase("tr");
+  const L=dayRows(selDay).filter(r=>mbsOk(r,v)&&(!q||(r.e+" "+r.p+" "+r.l).toLocaleLowerCase("tr").includes(q)));
+  navList=L.map(r=>String(r.k));
+  $("mlist").innerHTML=L.length?L.map(r=>{const st=!r.hs&&r.d===TODAY&&toMin(r.s)<=NOWM;
+    const od=[["1",C.m1],["X",C.mx],["2",C.m2],["2,5Ü",C.u25],["KG",C.kg]].map(([t,c])=>`<span><small>${t}</small>${r.o[c]!=null?r.o[c].toFixed(2):"–"}</span>`).join("");
+    return `<button class="m${cur&&String(cur.k)===String(r.k)?" last":""}" data-k="${esc(r.k)}"><span class="t">${esc(r.s)}</span><span><span class="lg">${esc(r.l)}${(r.m==1||r.m==2)?`<span class="mbs">MBS ${r.m}</span>`:""}${st?`<span class="live">başladı</span>`:""}${r.hs?`<span class="live" style="color:var(--win)">oynandı · ${esc(r.ms)}</span>`:""}</span><span class="tm">${esc(r.e)} – ${esc(r.p)}</span></span><span class="od">${od}</span></button>`}).join(""):`<div class="card empty">Bu günde gösterilecek maç yok.</div>`;
+}
+const toMin=s=>{const[h,m]=(s||"0:0").split(":").map(Number);return h*60+m};
+
+/* ---------- Analiz ---------- */
+const pos=v=>{v=Math.abs(parseFloat(String(v).replace(",",".")));return isFinite(v)?v:0};
+const dlt=(c,t)=>c.mode==="eq"?0:c.mode==="pct"?t*pos(c.tol)/100:pos(c.tol);
+const lowB=(t,d)=>Math.max(1.01,t-d);
+function rng(c){const t=cur.o[c.c];if(t==null)return null;const d=dlt(c,t);return[lowB(t,d)-1e-9,t+d+1e-9]}
+function cname(id){const c=COLS[id];return c?[c[0],c[1]]:["?","?"]}
+const cn2=c=>cname(c.c);
+function openMatch(k,keep){cur=ALL.find(r=>String(r.k)===String(k));if(!cur)return;if(!keep){const s=LS.get(LK(),null);conds=(s&&s.length?mapConds(s):[C.u25,C.kg,C.uv].filter(c=>c>=0).map(c=>({c,mode:"abs",tol:.05})))}
+  if(location.hash!=="#analiz")location.hash="analiz";else route()}
+function drawHead(){const r=cur;const fav=r.o[C.m1]!=null&&r.o[C.m2]!=null?(r.o[C.m1]<=r.o[C.m2]?r.e:r.p):"";
+  $("mhead").innerHTML=`<div class="mut">${esc(dlab(r.d))} · ${esc(r.s)} · ${esc(r.l)}${(r.m==1||r.m==2)?` <span class="mbs">MBS ${r.m}</span>`:""}</div><h1>${esc(r.e)} – ${esc(r.p)}</h1>${fav?`<div>Favori: <span class="fav">${esc(fav)}</span></div>`:""}${r.hs?`<div style="margin-top:8px"><span class="sc">${esc(r.ms)}</span> <span class="mut" style="color:#b9c7dd">MS · İY ${esc(r.iy)} · İY/MS ${esc(r.im)}${r.ko?` · ${r.ko} korner`:""}</span></div>`:""}`}
+function drawConds(){
+  $("condCount").textContent=conds.length+" koşul";
+  $("conds").innerHTML=conds.length?conds.map((c,i)=>{const[m,o]=cn2(c);const t=cur.o[c.c];
+    if(t==null)return `<div class="cond" style="opacity:.75"><div class="nm"><b>${esc(o)}</b><span>${esc(m)}</span></div><div class="tv" style="font-size:14px;color:var(--lose)">yok</div><span class="mut" style="grid-column:span 2">Bu maçta bu market yok</span><button class="x" data-del="${i}" aria-label="Koşulu sil">×</button></div>`;
+    const g=rng(c);
+    return `<div class="cond"><div class="nm"><b>${esc(o)}</b><span>${esc(m)}</span></div><div class="tv">${t.toFixed(2)}</div>
+    <select data-i="${i}" data-f="mode" aria-label="Eşleşme türü"><option value="abs"${c.mode==="abs"?" selected":""}>Aralık ±</option><option value="pct"${c.mode==="pct"?" selected":""}>Yüzde ±%</option><option value="eq"${c.mode==="eq"?" selected":""}>Tam oran</option></select>
+    <input type="number" data-i="${i}" data-f="tol" value="${c.mode==="eq"?"":c.tol}" step="${c.mode==="pct"?1:0.01}" min="0" inputmode="decimal" aria-label="Tolerans"${c.mode==="eq"?" disabled placeholder=\"=\"":""}>
+    <button class="x" data-del="${i}" aria-label="Koşulu sil">×</button><div class="rg" style="grid-column:1/-1;text-align:left">${c.mode==="eq"?`Sadece ${t.toFixed(2)} oranlı maçlar`:`Aralık: ${(g[0]+1e-9).toFixed(2)} – ${(g[1]-1e-9).toFixed(2)}`}</div></div>`}).join(""):`<div class="empty">Henüz koşul yok. Aşağıdan bir orana dokun.</div>`;
+  const sv=LS.get("ob_saved",[]);
+  const sq=sv.map((f,i)=>[f,i]).filter(([f])=>fb(f)===BURO);$("savedQuick").innerHTML=sq.length?`<span class="mut" style="flex:none;align-self:center">Kayıtlı:</span>`+sq.map(([f,i])=>`<button class="chip" data-ap="${i}">${esc(f.name)}</button>`).join(""):"";
+}
+function toggle(c){const i=conds.findIndex(x=>x.c===c);if(i>=0)conds.splice(i,1);else conds.push({c,mode:$("defMode").value,tol:pos($("defTol").value)});changed()}
+function drawMarkets(){
+  const on=new Set(conds.map(c=>c.c));
+  const quick=[[C.m1,"MS 1"],[C.mx,"MS X"],[C.m2,"MS 2"],[C.u25,"2,5 Üst"],[C.a25,"2,5 Alt"],[C.kg,"KG Var"],[C.kgy,"KG Yok"],[C.uv,"Üst & Var"],[C.iy15,"İY 1,5 Üst"]].filter(([c])=>c>=0&&cur.o[c]!=null);
+  $("quick").innerHTML=quick.map(([c,t])=>`<button class="chip${on.has(c)?" on":""}" data-c="${c}">${t} · ${cur.o[c].toFixed(2)}</button>`).join("");
+  const q=$("mq").value.trim().toLocaleLowerCase("tr");
+  const L=MK.map(g=>({n:g.n,ids:g.ids.filter(i=>cur.o[i]!=null)})).filter(g=>g.ids.length&&(!q||g.n.toLocaleLowerCase("tr").includes(q)));
+  $("markets").innerHTML=L.length?L.map(g=>`<details class="mk"${q?" open":""}><summary>${esc(g.n)}</summary><div class="outs">${g.ids.map(i=>`<button class="ob${on.has(i)?" on":""}" data-c="${i}"><small>${esc(COLS[i][1])}</small><b>${cur.o[i].toFixed(2)}</b></button>`).join("")}</div></details>`).join(""):`<div class="empty">Bu aramaya uyan market yok.</div>`;
+}
+function find(target,cs,opt){
+  const pre=target.hs&&opt.zam!=="all";const lo=(pre?dnum(target.d):dnum(TODAY))-opt.days;const gs=cs.map(c=>{const t=target.o[c.c];const d=dlt(c,t);return[c.c,lowB(t,d)-1e-9,t+d+1e-9]});
+  return PAST.filter(r=>r!==target&&dnum(r.d)>=lo&&(!pre||r.d<target.d)&&mbsOk(r,opt.mbs)&&(opt.lig!=="same"||r.l===target.l)&&gs.every(([c,a,b])=>{const v=r.o[c];return v!=null&&v>=a&&v<=b}));
+}
+function stat(L){
+  const n=L.length,pc=f=>n?Math.round(L.filter(f).length/n*100):0;
+  const g=r=>r.hs[0]+r.hs[1];const ko=L.filter(r=>r.ko!=null&&r.ko>0);
+  return{n,m1:pc(r=>r.hs[0]>r.hs[1]),mx:pc(r=>r.hs[0]===r.hs[1]),m2:pc(r=>r.hs[0]<r.hs[1]),u:pc(r=>g(r)>2),kg:pc(r=>r.hs[0]>0&&r.hs[1]>0),uk:pc(r=>g(r)>2&&r.hs[0]>0&&r.hs[1]>0),
+    sp:pc(r=>r.im==="2/1"||r.im==="1/2"),iyg:pc(r=>r.is&&r.is[0]+r.is[1]>0),avg:n?(L.reduce((s,r)=>s+g(r),0)/n).toFixed(2):"–",kor:ko.length?(ko.reduce((s,r)=>s+r.ko,0)/ko.length).toFixed(1):"–"}
+}
+const opts=()=>({days:+$("oDays").value,mbs:$("oMbs").value,lig:$("oLig").value,zam:$("oZam").value});
+function kp(t,v,bar=true){return `<div class="kp"><b>${esc(v)}${bar?"%":""}</b><span>${esc(t)}</span>${bar?`<i><em style="width:${+v||0}%"></em></i>`:""}</div>`}
+function table(L,cs){
+  const fav=r=>r.o[C.m1]!=null&&r.o[C.m2]!=null?(r.o[C.m1]<=r.o[C.m2]?1:2):0;
+  const head=`<tr><th>Tarih</th><th>Lig</th><th>Maç</th><th class="n">İY</th><th class="n">MS</th><th class="n">İY/MS</th><th class="n">Korner</th><th>Favori</th>${cs.map(c=>`<th class="n">${esc(COLS[c.c][1])}</th>`).join("")}</tr>`;
+  return `<div class="scroll"><table><thead>${head}</thead><tbody>${L.slice(0,300).map(r=>{const g=r.hs[0]+r.hs[1],big=g>=5,sp=r.im==="2/1"||r.im==="1/2",f=fav(r);
+    const fr=f?((f===1&&r.hs[0]>r.hs[1])||(f===2&&r.hs[1]>r.hs[0])?`<b style="color:var(--win)">Kazandı</b>`:r.hs[0]===r.hs[1]?`<b style="color:var(--draw)">Berabere</b>`:`<b style="color:var(--lose)">Kaybetti</b>`):"";
+    const[y,m,d]=r.d.split("-").map(Number);const w=GN[new Date(Date.UTC(y,m-1,d)).getUTCDay()];
+    return `<tr class="${sp?"rsp":big?"rbig":""}"><td class="dt">${dshort(r.d)}<span>${w}</span></td><td><span class="lgb" title="${esc(r.l)}">${esc(r.l)}</span></td><td class="tm2"><b>${f===1?"★ ":""}${esc(r.e)}</b><span>${f===2?"★ ":""}${esc(r.p)}</span></td><td class="n">${esc(r.iy)}</td><td class="n"><span class="sc${big?" big":""}">${esc(r.ms)}</span></td><td class="n"><span class="im${sp?" sp":""}">${esc(r.im)}</span></td><td class="n">${r.ko!=null&&r.ko>0?`<b>${r.ko}</b>`:"–"}</td><td>${fr}</td>${cs.map(c=>`<td class="n">${r.o[c.c]!=null?r.o[c.c].toFixed(2):"–"}</td>`).join("")}</tr>`}).join("")}</tbody></table></div>${L.length>300?`<p class="mut">İlk 300 eşleşme gösteriliyor. Koşul ekleyerek daralt.</p>`:""}`;
+}
+function results(){
+  $("vSonuc").hidden=false;
+  if(!conds.length){$("resInfo").textContent="";$("resBody").innerHTML=`<div class="empty">Koşul ekleyince ikizler burada listelenir.</div>`;return}
+  const miss=conds.filter(c=>cur.o[c.c]==null),use=conds.filter(c=>cur.o[c.c]!=null);
+  const mn=miss.map(c=>cn2(c)[1]+" ("+cn2(c)[0]+")").join(", ");
+  if(miss.length&&!LS.get("ob_eksik",false)&&!OKMISS.has(String(cur.k))){$("resInfo").textContent="";
+    $("resBody").innerHTML=`<div class="kp" style="background:color-mix(in srgb,#f5c84c 18%,var(--card))"><b style="font-size:16px">Bu maçta ${miss.length} market yok</b><span>${esc(mn)}</span>
+    <div class="row" style="margin-top:10px"><button class="btn mint sm" id="mOk">Bu marketsiz uygula</button><button class="btn ghost sm" id="mNext">Bu maçı geç ›</button></div>
+    <label class="mut" style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="mAlw" style="width:18px;height:18px;min-height:0"> Hep marketsiz uygula, bir daha sorma</label></div>`;
+    $("mOk").onclick=()=>{if($("mAlw").checked)LS.set("ob_eksik",true);OKMISS.add(String(cur.k));results()};
+    $("mNext").onclick=()=>{if($("mAlw").checked)LS.set("ob_eksik",true);step(1)};return}
+  if(!use.length){$("resInfo").textContent="";$("resBody").innerHTML=`<div class="empty">Filtredeki marketlerin hiçbiri bu maçta yok.</div>`;return}
+  const L=find(cur,use,opts()),s=stat(L);
+  $("resInfo").textContent=`${s.n} eşleşme`+(cur.hs&&$("oZam").value!=="all"?` · ${dshort(cur.d)} öncesinden`:"")+(miss.length?` · ${miss.length} market hesaba katılmadı`:"");
+  if(!s.n){$("resBody").innerHTML=`<div class="empty">Bu koşullara uyan geçmiş maç yok. Toleransı genişlet, dönemi uzat ya da bir koşulu çıkar.</div>`;return}
+  const cnt={};L.forEach(r=>cnt[r.im]=(cnt[r.im]||0)+1);
+  const g9=["1/1","1/X","1/2","X/1","X/X","X/2","2/1","2/X","2/2"].map(k=>`<div class="${k==="2/1"||k==="1/2"?"sp":""}"><b>${cnt[k]||0}</b>${k}</div>`).join("");
+  const tb=cur.hs?`<div class="kp" style="margin-bottom:10px;background:color-mix(in srgb,var(--mint) 18%,var(--card))"><b style="font-size:17px">Bu maçın sonucu: ${esc(cur.ms)} (İY/MS ${esc(cur.im)})</b><span>${[["2,5Ü+KG","uk"],["2,5 Üst","u"],["KG Var","kg"],["Sürpriz","sp"]].map(([t,k])=>`${t} ${hit[k](cur)?"✓":"✗"}`).join(" · ")}</span></div>`:"";
+  $("resBody").innerHTML=tb+`<div class="kpis">${kp("2,5 Üst + KG Var",s.uk)}${kp("2,5 Üst",s.u)}${kp("KG Var",s.kg)}${kp("Sürpriz 2/1 · 1/2",s.sp)}${kp("MS 1",s.m1)}${kp("MS X",s.mx)}${kp("MS 2",s.m2)}${kp("İlk yarıda gol",s.iyg)}${kp("Maç başı gol",s.avg,false)}${kp("Maç başı korner",s.kor,false)}</div>
+  <h2 style="margin:18px 0 8px">İY/MS dağılımı</h2><div class="grid9">${g9}</div>
+  <h2 style="margin:18px 0 8px">Eşleşen maçlar</h2>${table(L,use)}`;
+}
+let tmr;function changed(){LS.set(LK(),conds);drawConds();drawMarkets();clearTimeout(tmr);tmr=setTimeout(results,120)}
+function drawAnaliz(){const has=!!cur;$("aEmpty").hidden=has;$("aBody").hidden=!has;$("vSonuc").hidden=!has;if(!has)return;drawHead();drawConds();drawMarkets();results()}
+function applySaved(f,target){conds=mapConds(f.conds);const miss=conds.filter(c=>target.o[c.c]==null).length;
+  if(f.opts){$("oDays").value=f.opts.days;$("oMbs").value=f.opts.mbs;$("oLig").value=f.opts.lig}return miss}
+
+/* ---------- Filtrelerim ---------- */
+function summ(f){return f.conds.map(c=>{const[m,o]=cname(c.c);return `${o} (${m}) ${c.mode==="eq"?"tam oran":"±"+c.tol+(c.mode==="pct"?"%":"")}`}).join(" · ")}
+function drawFiltre(){
+  const sv=LS.get("ob_saved",[]);
+  const SL=sv.map((f,i)=>[f,i]).filter(([f])=>fb(f)===BURO);
+  $("flist").innerHTML=`<p class="mut" style="margin:0 0 10px">Büro ${BURO} filtrelerin gösteriliyor. Diğer büronun filtreleri o büroya geçince görünür.</p>`+(SL.length?SL.map(([f,i])=>`<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(f.name)}</h2><span class="mut">${f.conds.length} koşul</span></div><p class="mut" style="margin:6px 0 12px">${esc(summ(f))}</p><div class="row">${cur?`<button class="btn sm" data-use="${i}">${esc(cur.e)} – ${esc(cur.p)} maçına uygula</button>`:""}<button class="btn ghost sm" data-scan="${i}">Günü tara</button><button class="btn ghost sm" data-rm="${i}">Sil</button></div></div>`).join(""):`<div class="card empty">Büro ${BURO} için kayıtlı filtren yok. Analiz bölümünde koşul kurup "Filtreyi kaydet"e bas.</div>`);
+  $("tF").innerHTML=SL.map(([f,i])=>`<option value="${i}">${esc(f.name)}</option>`).join("");
+  {const ds=allDays();$("tDay").innerHTML=ds.map(d=>`<option value="${d}"${d===TODAY?" selected":""}>${d===TODAY?"Bugün":esc(dlab(d))}${d<TODAY?" (oynandı)":""}</option>`).join("")}
+  $("fCode").value=SL.length?btoa(unescape(encodeURIComponent(JSON.stringify(SL.map(([f])=>f))))):"";
+}
+function scan(){
+  const sv=LS.get("ob_saved",[]);const f=sv[+$("tF").value];if(!f){$("tOut").innerHTML=`<div class="empty">Önce bir filtre kaydet.</div>`;return}
+  const FC=mapConds(f.conds);const met=$("tMet").value,mn=+$("tMin").value||1,played=$("tDay").value<=TODAY&&dayRows($("tDay").value).some(r=>r.hs);
+  const R=dayRows($("tDay").value).filter(r=>(r.hs||r.d>=TODAY)&&mbsOk(r,(f.opts||{}).mbs||"12")).map(r=>{const cs=FC.filter(c=>r.o[c.c]!=null);if(!cs.length||(cs.length<FC.length&&$("tEks").value!=="uygula"))return null;const L=find(r,cs,f.opts||{days:45,mbs:"12",lig:"all"});return{r,s:stat(L)}}).filter(x=>x&&x.s.n>=mn).sort((a,b)=>b.s[met]-a.s[met]||b.s.n-a.s.n);
+  $("tOut").innerHTML=R.length?`<div class="scroll"><table><thead><tr><th>Saat</th><th>Maç</th><th class="n">Eşleşme</th><th class="n">2,5Ü+KG</th><th class="n">2,5Ü</th><th class="n">KG</th><th class="n">Sürpriz</th><th class="n">MS 1/X/2</th>${played?`<th class="n">Sonuç</th>`:""}</tr></thead><tbody>${R.slice(0,60).map(({r,s})=>`<tr data-k="${esc(r.k)}" style="cursor:pointer"><td>${esc(r.s)}</td><td class="tm2"><b>${esc(r.e)} – ${esc(r.p)}</b><span>${esc(r.l)}</span></td><td class="n">${s.n}</td><td class="n"><b>%${s.uk}</b></td><td class="n">%${s.u}</td><td class="n">%${s.kg}</td><td class="n">%${s.sp}</td><td class="n">${s.m1}/${s.mx}/${s.m2}</td>${played?`<td class="n">${r.hs?`<span class="sc">${esc(r.ms)}</span> ${hit[met](r)?`<b style="color:var(--win)">✓</b>`:`<b style="color:var(--lose)">✗</b>`}`:"–"}</td>`:""}</tr>`).join("")}</tbody></table></div><p class="mut">${R.length>60?`En iyi 60 maç gösteriliyor (toplam ${R.length}). `:""}Satıra dokun, maç bu filtreyle açılsın.</p>${played?(()=>{const T=R.slice(0,60).filter(x=>x.r.hs);const h=T.filter(x=>hit[met](x.r)).length;return `<div class="kp"><b style="font-size:18px">Test: ${T.length} maçta ${h} tuttu (%${T.length?Math.round(h/T.length*100):0})</b><span>Seçilen sıralama ölçüsüne göre, ikizler sadece maç gününden önceki günlerden alındı.</span></div>`})():""}`:`<div class="empty">Bu filtreyle en az ${mn} eşleşmesi olan maç çıkmadı.</div>`;
+  $("tOut").dataset.f=$("tF").value;
+}
+
+/* ---------- Yönlendirme ve olaylar ---------- */
+let navList=[];const OKMISS=new Set();
+function seq(){const k=String(cur.k);if(navList.includes(k))return navList;const v=$("mbsSel").value;return dayRows(cur.d).filter(r=>mbsOk(r,v)||String(r.k)===k).map(r=>String(r.k))}
+function drawNav(){if(!cur)return;const L=seq(),i=L.indexOf(String(cur.k));$("bPrev").disabled=i<=0;$("bNext").disabled=i<0||i>=L.length-1;$("bNext").textContent=i>=0&&i<L.length-1?`Sıradaki maç (${i+2}/${L.length}) ›`:"Son maç"}
+function step(d){const L=seq(),i=L.indexOf(String(cur.k));const k=L[i+d];if(k==null)return;const keep=conds.map(c=>({...c}));cur=ALL.find(r=>String(r.k)===k);if(!cur)return;
+  conds=keep;LS.set(LK(),conds);route()}
+function route(){
+  if(!ALL.length)return;
+  const h=(location.hash||"#maclar").slice(1);const v={maclar:"vMaclar",analiz:"vAnaliz",secim:"vSecim",filtrelerim:"vFiltre",nasil:"vNasil"}[h]||"vMaclar";
+  for(const id of["vMaclar","vAnaliz","vSecim","vFiltre","vNasil"])$(id).hidden=true;
+  $(v).hidden=false;[["nMaclar","vMaclar"],["nAnaliz","vAnaliz"],["nSecim","vSecim"],["nFiltre","vFiltre"],["nNasil","vNasil"]].forEach(([n,x])=>$(n).classList.toggle("on",x===v));
+  if(v==="vMaclar"&&cur&&dayRows(cur.d).some(r=>r===cur))selDay=cur.d;
+  if(v==="vMaclar")drawMaclar();if(v==="vAnaliz"){drawAnaliz();drawNav()}if(v==="vFiltre")drawFiltre();if(v==="vSecim")drawSecim();
+  const el=v==="vMaclar"&&cur&&$("mlist").querySelector(".m.last");
+  if(el)el.scrollIntoView({block:"center"});else window.scrollTo(0,0);
+}
+addEventListener("hashchange",route);
+$("bBack").addEventListener("click",()=>{location.hash="maclar"});
+$("bNext").addEventListener("click",()=>step(1));$("bPrev").addEventListener("click",()=>step(-1));
+$("dayChips").addEventListener("click",e=>{const b=e.target.closest("[data-d]");if(b){selDay=b.dataset.d;drawMaclar()}});
+$("q").addEventListener("input",drawMaclar);$("mbsSel").addEventListener("change",drawMaclar);
+$("mlist").addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(b)openMatch(b.dataset.k)});
+$("quick").addEventListener("click",e=>{const b=e.target.closest("[data-c]");if(b)toggle(+b.dataset.c)});
+$("markets").addEventListener("click",e=>{const b=e.target.closest("[data-c]");if(b)toggle(+b.dataset.c)});
+$("mq").addEventListener("input",drawMarkets);
+$("conds").addEventListener("click",e=>{const b=e.target.closest("[data-del]");if(b){conds.splice(+b.dataset.del,1);changed()}});
+$("conds").addEventListener("change",e=>{const t=e.target;if(t.dataset.i==null)return;const c=conds[+t.dataset.i];if(t.dataset.f==="mode"){c.mode=t.value;c.tol=t.value==="pct"?3:t.value==="eq"?0:0.05}else{c.tol=pos(t.value);t.value=c.tol}changed()});
+$("defMode").addEventListener("change",()=>{const m=$("defMode").value;$("defTol").disabled=m==="eq";$("defTol").value=m==="pct"?3:m==="eq"?"":0.05;$("defTol").step=m==="pct"?1:0.01});
+$("applyAll").addEventListener("click",()=>{conds.forEach(c=>{c.mode=$("defMode").value;c.tol=pos($("defTol").value)});changed()});
+["oDays","oMbs","oLig","oZam"].forEach(id=>$(id).addEventListener("change",results));
+$("saveF").addEventListener("click",()=>{const n=$("fName").value.trim();if(!n){$("saveMsg").textContent="Filtreye bir ad ver.";return}if(!conds.length){$("saveMsg").textContent="Kaydedilecek koşul yok.";return}
+  const sv=LS.get("ob_saved",[]).filter(f=>!(f.name===n&&fb(f)===BURO));sv.unshift({name:n,conds:conds.map(c=>({c:c.c,mode:c.mode,tol:c.tol})),opts:{...opts(),buro:BURO}});
+  $("saveMsg").textContent=LS.set("ob_saved",sv)?`"${n}" kaydedildi.`:"Bu tarayıcı kayda izin vermiyor.";$("fName").value="";drawConds()});
+$("savedQuick").addEventListener("click",e=>{const b=e.target.closest("[data-ap]");if(!b)return;const f=LS.get("ob_saved",[])[+b.dataset.ap];if(!f)return;const miss=applySaved(f,cur);$("saveMsg").textContent=`"${f.name}" uygulandı.`+(miss?` ${miss} market bu maçta yok; ne yapacağını sonuç kısmından seç.`:"");changed()});
+$("flist").addEventListener("click",e=>{const sv=LS.get("ob_saved",[]);const u=e.target.closest("[data-use]"),s=e.target.closest("[data-scan]"),r=e.target.closest("[data-rm]");
+  if(u&&cur){applySaved(sv[+u.dataset.use],cur);LS.set(LK(),conds);location.hash="analiz"}
+  if(s){$("tF").value=s.dataset.scan;scan();$("tOut").scrollIntoView({behavior:"smooth"})}
+  if(r){const i=+r.dataset.rm;if(r.dataset.ok){sv.splice(i,1);LS.set("ob_saved",sv);drawFiltre()}else{r.dataset.ok=1;r.textContent="Emin misin? Sil"}}});
+$("tRun").addEventListener("click",scan);
+document.addEventListener("keydown",e=>{if(e.target.type==="number"&&(e.key==="-"||e.key==="e"||e.key==="E"||e.key==="+"))e.preventDefault()});
+document.addEventListener("input",e=>{const t=e.target;if(t.type==="number"&&t.value!==""&&+t.value<0)t.value=Math.abs(+t.value)});
+$("defTol").addEventListener("change",()=>{$("defTol").value=pos($("defTol").value)});
+$("tOut").addEventListener("click",e=>{const tr=e.target.closest("tr[data-k]");if(!tr)return;const f=LS.get("ob_saved",[])[+$("tOut").dataset.f];cur=ALL.find(r=>String(r.k)===tr.dataset.k);if(!cur||!f)return;applySaved(f,cur);LS.set(LK(),conds);openMatch(cur.k,true)});
+$("cCopy").addEventListener("click",async()=>{const t=$("fCode");try{await navigator.clipboard.writeText(t.value);$("cMsg").textContent="Kopyalandı."}catch(e){t.select();$("cMsg").textContent="Kod seçildi, kopyala tuşuyla al."}});
+$("cLoad").addEventListener("click",()=>{try{const a=JSON.parse(decodeURIComponent(escape(atob($("fCode").value.trim()))));if(!Array.isArray(a))throw 0;const sv=LS.get("ob_saved",[]);
+  for(const f of a){if(f&&f.name&&Array.isArray(f.conds)){f.opts={...(f.opts||{}),buro:BURO};const j=sv.findIndex(x=>x.name===f.name&&fb(x)===BURO);if(j>=0)sv[j]=f;else sv.push(f)}}LS.set("ob_saved",sv);$("cMsg").textContent=`${a.length} filtre içe aktarıldı.`;drawFiltre()}catch(e){$("cMsg").textContent="Kod okunamadı."}});
+
+function drawSecim(){
+  const up=SEC.filter(x=>x.ok==null),pa=SEC.filter(x=>x.ok!=null).reverse();
+  const row=x=>`<button class="m" data-k="${esc(x.k)}"><span class="t">${esc(x.d===TODAY?x.s:dlab(x.d).split(" ").slice(0,2).join(" ")+" "+x.s)}</span><span><span class="lg">${esc(x.l)}${(x.m==1||x.m==2)?`<span class="mbs">MBS ${x.m}</span>`:""}</span><span class="tm">${esc(x.e)} – ${esc(x.p)}</span></span><span class="od"><span><small>${esc(x.pz)}</small>%${x.y}</span><span><small>İkiz</small>${x.n}</span>${x.ok!=null?`<span><small>Skor</small>${esc(x.ms)} ${x.ok?'<b style="color:var(--win)">✓</b>':'<b style="color:var(--lose)">✗</b>'}</span>`:""}</span></button>`;
+  $("sUp").innerHTML=up.length?up.map(row).join(""):`<div class="empty">Şu an kurala uyan oynanmamış maç yok. Liste her saat yenilenir.</div>`;
+  const h=pa.filter(x=>x.ok).length;$("sSum").textContent=pa.length?`${pa.length} seçimde ${h} tuttu (%${Math.round(h/pa.length*100)})`:"";
+  $("sPast").innerHTML=pa.length?pa.map(row).join(""):`<div class="empty">Henüz sonuçlanan seçim yok.</div>`}
+["sUp","sPast"].forEach(id=>$(id).addEventListener("click",async e=>{const b=e.target.closest("[data-k]");if(!b)return;if(BURO!==1){await loadB(1);useB(1);LS.set("ob_buro",1)}openMatch(b.dataset.k)}));
+document.querySelectorAll("[data-bu]").forEach(x=>x.addEventListener("click",()=>switchBuro(+x.dataset.bu)));
+function gTab(t){document.querySelectorAll(".gf").forEach(f=>f.hidden=true);$({giris:"fGiris",kayit:"fKayit",yeni:"fYeni",kod:"gForm",bitti:"fBitti"}[t]).hidden=false;
+  document.querySelectorAll("[data-gt]").forEach(b=>b.classList.toggle("on",b.dataset.gt===t));$("gate").hidden=false;$("loading").hidden=true}
+document.querySelectorAll("[data-gt]").forEach(b=>b.addEventListener("click",()=>{gTab(b.dataset.gt);$("gMsg").textContent=""}));
+async function cikis(){try{localStorage.removeItem("ob_kod")}catch(x){}try{if(SB)await SB.auth.signOut()}catch(x){}location.href="app.html"}
+$("bCikis2").addEventListener("click",cikis);
+const trErr=m=>/Invalid login/i.test(m)?"E-posta ya da şifre hatalı.":/already registered|already exists|ayni_eposta|Database error saving/i.test(m)?"Bu e-posta adresiyle zaten bir hesap var. Giriş yap ya da Şifremi unuttum'u kullan.":/Email not confirmed/i.test(m)?"E-postana gelen onay linkine tıkla.":/Password should/i.test(m)?"Şifre en az 6 karakter olmalı.":/rate limit/i.test(m)?"Çok fazla deneme oldu, biraz bekle.":m;
+async function afterAuth(u){
+  USER=u;$("gMsg").textContent="Hesabın açılıyor…";
+  SB.rpc("giris_kaydet").then(()=>{},()=>{});
+  const {data:p,error:pe}=await SB.from("profiles").select("*").eq("id",u.id).maybeSingle();
+  if(pe||!p){$("gMsg").textContent="Profil okunamadı, tekrar dene.";gTab("giris");return}
+  PROF=p;
+  if(p.rol!=="admin"&&p.bitis<TODAY){gTab("bitti");$("gMsg").textContent="";return}
+  const {data:a}=await SB.from("anahtar").select("k").eq("id",1).maybeSingle();
+  if(!a){$("gMsg").textContent="Veri anahtarı alınamadı. Bize Telegram'dan yaz.";gTab("giris");return}
+  KEY=await crypto.subtle.importKey("raw",b2u(a.k),"AES-GCM",false,["decrypt"]);KEXP=p.bitis;
+  if(p.rol!=="admin"&&!p.tg_onay){$("tgAd").textContent=p.ad||"Ad Soyad";$("tgBan").hidden=false;$("tgBan").style.display="flex"}
+  const {data:fs}=await SB.from("filtreler").select("ad,kosullar,ayar").order("guncel",{ascending:false});
+  const db=(fs||[]).map(f=>{const b2=f.ad.startsWith("B2·");return {name:b2?f.ad.slice(3):f.ad,conds:f.kosullar,opts:{...(f.ayar||{}),...(b2?{buro:2}:{})}}});const kk=f=>((f.opts&&f.opts.buro)===2?"B2·":"")+f.name;const names=new Set(db.map(kk));
+  const extra=LS.get("ob_saved",[]).filter(f=>!names.has(kk(f)));_lsSet("ob_saved",db.concat(extra));
+  if(extra.length)syncF(db,db.concat(extra)).catch(()=>{});
+  $("gMsg").textContent="";load().catch(e=>{$("ptxt").textContent="Veriler yüklenemedi. Sayfayı yenilemeyi dene.";});
+}
+$("fGiris").addEventListener("submit",async e=>{e.preventDefault();if(!SB)return;$("gMsg").textContent="Giriş yapılıyor…";
+  const {data,error}=await SB.auth.signInWithPassword({email:$("lMail").value.trim(),password:$("lPass").value});
+  if(error){$("gMsg").textContent=trErr(error.message);return}afterAuth(data.user)});
+$("fKayit").addEventListener("submit",async e=>{e.preventDefault();if(!SB)return;$("gMsg").textContent="Kayıt yapılıyor…";
+  const {data,error}=await SB.auth.signUp({email:$("kMail").value.trim(),password:$("kPass").value,options:{data:{ad:$("kAd").value.trim()}}});
+  if(error){$("gMsg").textContent=trErr(error.message);return}
+  if(data.session){afterAuth(data.user);$("gMsg").textContent=""}else $("gMsg").textContent="Kayıt alındı. E-postana gelen onay linkine tıkla, sonra giriş yap."});
+$("aUnut").addEventListener("click",async e=>{e.preventDefault();const m=$("lMail").value.trim();if(!m){$("gMsg").textContent="Önce e-posta adresini yaz, sonra Şifremi unuttum'a dokun.";return}
+  const {error}=await SB.auth.resetPasswordForEmail(m,{redirectTo:location.origin+location.pathname});$("gMsg").textContent=error?trErr(error.message):"Şifre yenileme linki e-postana gönderildi."});
+$("fYeni").addEventListener("submit",async e=>{e.preventDefault();const {data,error}=await SB.auth.updateUser({password:$("nPass").value});
+  if(error){$("gMsg").textContent=trErr(error.message);return}$("gMsg").textContent="Şifren değişti.";afterAuth(data.user)});
+$("aKod").addEventListener("click",e=>{e.preventDefault();gTab("kod")});
+async function start(code){
+  $("gMsg").textContent="Kontrol ediliyor…";
+  try{await login(code)}catch(e){KEY=null;try{localStorage.removeItem("ob_kod")}catch(x){}gTab("kod");
+    $("gMsg").textContent=e.message==="sure"?"Bu kodun süresi dolmuş. Yenilemek için Telegram'dan yaz.":e.message==="kod"?"Kod hatalı. Büyük-küçük harf fark etmez, tireyi yazmasan da olur.":"Bağlantı sorunu, tekrar dene.";return}
+  try{localStorage.setItem("ob_kod",normC(code))}catch(x){}
+  load().catch(e=>{$("ptxt").textContent="Veriler yüklenemedi. Sayfayı yenilemeyi dene.";});
+}
+$("gForm").addEventListener("submit",e=>{e.preventDefault();start($("gCode").value)});
+(async()=>{
+  let s=null;try{s=localStorage.getItem("ob_kod")}catch(x){}
+  if(s){start(s);return}
+  if(!window.supabase||SB_URL.indexOf("supabase")<0){gTab("kod");$("gMsg").textContent="Üye kaydı yakında açılıyor. Şimdilik erişim koduyla gir.";return}
+  SB=window.supabase.createClient(SB_URL,SB_KEY);
+  let rec=false;SB.auth.onAuthStateChange((ev,ses)=>{if(ev==="PASSWORD_RECOVERY"){rec=true;gTab("yeni");$("gMsg").textContent=""}});
+  const {data:{session}}=await SB.auth.getSession();
+  if(rec||/type=recovery/.test(location.hash)){gTab("yeni");return}
+  if(session)afterAuth(session.user);else gTab("giris");
+})();
+}
+</script>
+</body>
+</html>
