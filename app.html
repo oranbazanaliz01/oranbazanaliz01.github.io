@@ -221,6 +221,9 @@ tr.rsp{background:color-mix(in srgb,var(--org) 9%,transparent)}tr.rbig{backgroun
   <div class="card"><h2>Oynanmamış</h2><div id="sUp"></div></div>
   <div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Son 14 günün karnesi</h2><span id="sSum" class="mut"></span></div><div id="sPast" style="margin-top:10px"></div>
   <p class="mut">Her seçim maç gününden önceki maçlara bakılarak yapılır; sonradan değiştirilmez. Tahmin değildir, bilgi amaçlıdır.</p></div>
+  <div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">İzleme listesi · 2/1 <span class="mbs">İZLEME</span></h2><span id="iSum" class="mut"></span></div>
+  <p class="mut">Geçmişte umut verici görünen ama henüz kanıtlanmamış 2/1 kuralları. Canlıda takip ediliyor; az maçta tuttuğu için şans payı yüksek.</p>
+  <div id="iUp"></div><h3 style="margin:14px 0 6px">Son 14 gün</h3><div id="iPast"></div></div>
 </section>
 
 <section id="vFiltre" hidden>
@@ -505,12 +508,19 @@ $("cLoad").addEventListener("click",()=>{try{const a=JSON.parse(decodeURICompone
   for(const f of a){if(f&&f.name&&Array.isArray(f.conds)){f.opts={...(f.opts||{}),buro:BURO};const j=sv.findIndex(x=>x.name===f.name&&fb(x)===BURO);if(j>=0)sv[j]=f;else sv.push(f)}}LS.set("ob_saved",sv);$("cMsg").textContent=`${a.length} filtre içe aktarıldı.`;drawFiltre()}catch(e){$("cMsg").textContent="Kod okunamadı."}});
 
 function drawSecim(){
-  const up=SEC.filter(x=>x.ok==null),pa=SEC.filter(x=>x.ok!=null).reverse();
+  const IZ=SEC.filter(x=>x.iz),NS=SEC.filter(x=>!x.iz);
+  const up=NS.filter(x=>x.ok==null),pa=NS.filter(x=>x.ok!=null).reverse();
   const row=x=>`<button class="m" data-k="${esc(x.k)}"><span class="t">${esc(x.d===TODAY?x.s:dlab(x.d).split(" ").slice(0,2).join(" ")+" "+x.s)}</span><span><span class="lg">${esc(x.l)}${(x.m==1||x.m==2)?`<span class="mbs">MBS ${x.m}</span>`:""}</span><span class="tm">${esc(x.e)} – ${esc(x.p)}</span></span><span class="od"><span><small>${esc(x.pz)}</small>%${x.y}</span><span><small>İkiz</small>${x.n}</span>${x.ok!=null?`<span><small>Skor</small>${esc(x.ms)} ${x.ok?'<b style="color:var(--win)">✓</b>':'<b style="color:var(--lose)">✗</b>'}</span>`:""}</span></button>`;
   $("sUp").innerHTML=up.length?up.map(row).join(""):`<div class="empty">Şu an kurala uyan oynanmamış maç yok. Liste her saat yenilenir.</div>`;
   const h=pa.filter(x=>x.ok).length;$("sSum").textContent=pa.length?`${pa.length} seçimde ${h} tuttu (%${Math.round(h/pa.length*100)})`:"";
-  $("sPast").innerHTML=pa.length?pa.map(row).join(""):`<div class="empty">Henüz sonuçlanan seçim yok.</div>`}
-["sUp","sPast"].forEach(id=>$(id).addEventListener("click",async e=>{const b=e.target.closest("[data-k]");if(!b)return;if(BURO!==1){await loadB(1);useB(1);LS.set("ob_buro",1)}openMatch(b.dataset.k)}));
+  $("sPast").innerHTML=pa.length?pa.map(row).join(""):`<div class="empty">Henüz sonuçlanan seçim yok.</div>`;
+  const irow=x=>`<button class="m" data-k="${esc(x.k)}"><span class="t">${esc(x.d===TODAY?x.s:dlab(x.d).split(" ").slice(0,2).join(" ")+" "+x.s)}</span><span><span class="lg">${esc(x.l)}</span><span class="tm">${esc(x.e)} – ${esc(x.p)}</span></span><span class="od"><span><small>2/1</small>${(+x.o).toFixed(2)}</span><span><small>İkiz</small>${x.n}</span>${x.ok!=null?`<span><small>Skor</small>${esc(x.ms)} ${x.ok?'<b style="color:var(--win)">✓</b>':'<b style="color:var(--lose)">✗</b>'}</span>`:""}</span></button>`;
+  const iu=IZ.filter(x=>x.ok==null),ip=IZ.filter(x=>x.ok!=null).reverse(),ih=ip.filter(x=>x.ok);
+  const net=ip.length?Math.round((ih.reduce((a,x)=>a+(+x.o),0)-ip.length)/ip.length*100):0;
+  $("iSum").textContent=ip.length?`${ip.length} maçta ${ih.length} tuttu · 1 birim ile ${net>=0?"+":""}%${net}`:"";
+  $("iUp").innerHTML=iu.length?iu.map(irow).join(""):`<div class="empty">Şu an izleme kuralına uyan oynanmamış maç yok.</div>`;
+  $("iPast").innerHTML=ip.length?ip.map(irow).join(""):`<div class="empty">Henüz sonuçlanan maç yok.</div>`}
+["sUp","sPast","iUp","iPast"].forEach(id=>$(id).addEventListener("click",async e=>{const b=e.target.closest("[data-k]");if(!b)return;if(BURO!==1){await loadB(1);useB(1);LS.set("ob_buro",1)}openMatch(b.dataset.k)}));
 document.querySelectorAll("[data-bu]").forEach(x=>x.addEventListener("click",()=>switchBuro(+x.dataset.bu)));
 function gTab(t){document.querySelectorAll(".gf").forEach(f=>f.hidden=true);$({giris:"fGiris",kayit:"fKayit",yeni:"fYeni",kod:"gForm",bitti:"fBitti"}[t]).hidden=false;
   document.querySelectorAll("[data-gt]").forEach(b=>b.classList.toggle("on",b.dataset.gt===t));$("gate").hidden=false;$("loading").hidden=true}
