@@ -12,6 +12,9 @@ e/2026-12-08.bin
 e/2026-12-09.bin
 e/2026-12-10.bin
 e/2026-12-11.bin
+e/2026-12-12.bin
+e/2026-12-13.bin
+e/2026-12-14.bin
 e/cols.bin
 e/index.bin
 e/secim.bin
