@@ -113,7 +113,7 @@ textarea{width:100%;min-height:90px;padding:10px;font:500 14px/1.4 ui-monospace,
   <p class="mut" style="margin:6px 0 0"><a href="./">← Ana sayfaya dön</a></p>
 </div>
 <style>.tgn{background:color-mix(in srgb,#f5c84c 18%,var(--card));border:1px solid color-mix(in srgb,#f5c84c 55%,var(--line));border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:12px}.fl{display:grid;gap:4px;font-size:14px;color:var(--mut);margin-bottom:10px}.fl input{width:100%}.wide{width:100%}</style>
-<div id="buroBar" class="chips" hidden style="margin-bottom:12px;align-items:center"><span class="mut" style="flex:none;align-self:center">Veri:</span><button class="chip" data-bu="1">Büro 1</button><button class="chip" data-bu="2">Büro 2</button></div>
+<div id="buroBar" class="chips" hidden style="margin-bottom:12px;align-items:center"><span class="mut" style="flex:none;align-self:center">Veri:</span><button class="chip" data-bu="1">Büro 1</button><button class="chip" data-bu="2">Büro 2</button><button class="chip" data-bu="3">Betfred</button></div>
 <div id="tgBan" class="card tgn" hidden style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between">
   <span><b>Üyeliğini onaylat:</b> Telegram'dan bize özelden <b>"Kayıt oldum – <span id="tgAd"></span>"</b> yaz. Yazmayan üyelerin üyeliği sonlandırılır.</span>
   <a class="btn mint sm" href="https://t.me/as1709699" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none">Telegram'a git</a>
@@ -303,7 +303,7 @@ let SB=null,USER=null,PROF=null;
 const SB_URL="https://lyqvvndicmuwyoovrfpi.supabase.co",SB_KEY="sb_publishable_ssnFpSdKB_gyiIDtpaCYTQ_WxDbKuZD";
 const _lsSet=LS.set.bind(LS);LS.set=function(k,v){const prev=k==="ob_saved"?LS.get(k,[]):null;const r=_lsSet(k,v);if(k==="ob_saved"&&SB&&USER)syncF(prev,v).catch(()=>{});return r};
 async function syncF(prev,next){const pm=new Map(prev.map(f=>[f.name,JSON.stringify(f)]));const nn=new Set(next.map(f=>f.name));
-  const dk=f=>((f.opts&&f.opts.buro)===2?"B2·":"")+f.name;const key=f=>dk(f);const pm2=new Map(prev.map(f=>[key(f),JSON.stringify(f)]));const up=next.filter(f=>pm2.get(key(f))!==JSON.stringify(f)).map(f=>({user_id:USER.id,ad:dk(f),kosullar:f.conds,ayar:f.opts||null,guncel:new Date().toISOString()}));
+  const dk=f=>({2:"B2·",3:"B3·"}[(f.opts&&f.opts.buro)]||"")+f.name;const key=f=>dk(f);const pm2=new Map(prev.map(f=>[key(f),JSON.stringify(f)]));const up=next.filter(f=>pm2.get(key(f))!==JSON.stringify(f)).map(f=>({user_id:USER.id,ad:dk(f),kosullar:f.conds,ayar:f.opts||null,guncel:new Date().toISOString()}));
   if(up.length)await SB.from("filtreler").upsert(up,{onConflict:"user_id,ad"});
   const nk=new Set(next.map(key));const del=prev.filter(f=>!nk.has(key(f))).map(dk);if(del.length)await SB.from("filtreler").delete().eq("user_id",USER.id).in("ad",del)}
 let COLS=[],ALL=[],PAST=[],UP=[],cur=null,conds=[],selDay=null,MK=[];
@@ -329,11 +329,11 @@ async function login(code){
 async function getTxt(p){const r=await fetch(p,{cache:"no-store"});if(!r.ok)throw new Error(p);return r.text()}
 async function unpack(b64){const bin=atob(b64.trim());const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return JSON.parse(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream("gzip"))).text())}
 
-let BURO=1;const BS={};const LK=()=>"ob_last"+(BURO===2?"_b2":"");const fb=f=>((f.opts&&f.opts.buro)||1);
+let BURO=1;const BS={};const LK=()=>"ob_last"+(BURO===2?"_b2":BURO===3?"_b3":"");const BAD=b=>b===3?"Betfred":"Büro "+b;const fb=f=>((f.opts&&f.opts.buro)||1);
 const ciIn=(cols,m,o)=>cols.findIndex(c=>(c[0]===m&&c[1]===o)||(c[3]&&c[3][0]===m&&c[3][1]===o));
 async function loadB(b){
   if(BS[b])return BS[b];
-  const P=b===1?"e/":"e2/";$("loading").hidden=false;$("pbar").style.width="0";$("ptxt").textContent="Başlıyor…";
+  const P=b===1?"e/":b===2?"e2/":"e3/";$("loading").hidden=false;$("pbar").style.width="0";$("ptxt").textContent="Başlıyor…";
   const cols=await dec(P+"cols.bin");const idx=await dec(P+"index.bin");
   if(b===1){SEC=await dec("e/secim.bin");$("sUpd").textContent="Son güncelleme: "+idx.upd}
   const days=idx.days.map(x=>x[0]).filter(d=>dnum(d)>=dnum(TODAY)-120);const all=[];let done=0;
@@ -350,10 +350,10 @@ async function loadB(b){
   S.UP=all.filter(r=>!r.hs&&r.d>=TODAY).sort((a,b)=>a.d.localeCompare(b.d)||a.s.localeCompare(b.s));
   const ord=[];const seen={};cols.forEach((c,i)=>{if(!seen[c[0]]){seen[c[0]]=[];ord.push(c[0])}seen[c[0]].push(i)});S.MK=ord.map(n=>({n,ids:seen[n]}));
   $("loading").hidden=true;BS[b]=S;return S}
-function hdr(){$("upd").innerHTML=`Büro ${BURO} · ${PAST.length} oynanmış · ${UP.length} oynanmamış maç<br>${PROF?esc(PROF.ad)+" · ":""}${PROF&&PROF.rol==="admin"?`<a href="admin.html" style="color:#f5c84c">Admin paneli</a>`:`Üyelik: ${esc(dlab(KEXP))} tarihine kadar`} · <a href="#" id="logout" style="color:#6fe3c9">Çıkış</a>`;$("logout").onclick=e=>{e.preventDefault();cikis()}}
+function hdr(){$("upd").innerHTML=`${BAD(BURO)} · ${PAST.length} oynanmış · ${UP.length} oynanmamış maç<br>${PROF?esc(PROF.ad)+" · ":""}${PROF&&PROF.rol==="admin"?`<a href="admin.html" style="color:#f5c84c">Admin paneli</a>`:`Üyelik: ${esc(dlab(KEXP))} tarihine kadar`} · <a href="#" id="logout" style="color:#6fe3c9">Çıkış</a>`;$("logout").onclick=e=>{e.preventDefault();cikis()}}
 function useB(b){const S=BS[b];BURO=b;COLS=S.COLS;ALL=S.ALL;PAST=S.PAST;UP=S.UP;MK=S.MK;C=S.C;
   document.querySelectorAll("[data-bu]").forEach(x=>x.classList.toggle("on",+x.dataset.bu===b));
-  $("mbsSel").hidden=b===2;$("oMbs").closest("label").hidden=b===2;$("buroBar").hidden=false;hdr()}
+  $("mbsSel").hidden=b!==1;$("oMbs").closest("label").hidden=b!==1;$("buroBar").hidden=false;hdr()}
 /* filtre koşullarını market adıyla seçili büroya taşı */
 function nmOf(c){return c.nm||((BS[1]&&BS[1].COLS[c.c])?BS[1].COLS[c.c].slice(0,2):null)}
 function mapConds(L){return (L||[]).map(c=>({...c}))}
@@ -363,7 +363,7 @@ async function switchBuro(b){if(b===BURO)return;try{await loadB(b)}catch(e){$("p
 async function load(){
   $("gate").hidden=true;
   await loadB(1);let b=+LS.get("ob_buro",1)||1;
-  if(b===2){try{await loadB(2)}catch(e){b=1}}
+  if(b===2||b===3){try{await loadB(b)}catch(e){b=1}}
   useB(b);route();
 }
 
@@ -372,7 +372,7 @@ function upDays(){return [...new Set(UP.map(r=>r.d))]}
 function allDays(){const past=[...new Set(PAST.map(r=>r.d))].filter(d=>d<TODAY).sort().slice(-7);return [...new Set([...past,...upDays()])].sort()}
 function dayRows(d){return ALL.filter(r=>r.d===d).sort((a,b)=>a.s.localeCompare(b.s))}
 const hit={uk:r=>r.hs[0]+r.hs[1]>2&&r.hs[0]>0&&r.hs[1]>0,u:r=>r.hs[0]+r.hs[1]>2,kg:r=>r.hs[0]>0&&r.hs[1]>0,sp:r=>r.im==="2/1"||r.im==="1/2",m1:r=>r.hs[0]>r.hs[1],m2:r=>r.hs[0]<r.hs[1]};
-function mbsOk(r,v){return BURO===2||v==="all"||r.m==1||r.m==2}
+function mbsOk(r,v){return BURO!==1||v==="all"||r.m==1||r.m==2}
 function drawMaclar(){
   const ds=allDays();if(!selDay||!ds.includes(selDay))selDay=ds.includes(TODAY)?TODAY:upDays()[0]||ds[ds.length-1];
   const v=$("mbsSel").value;
@@ -482,7 +482,7 @@ function summ(f){return f.conds.map(c=>{const[m,o]=cname(c.c);return `${o} (${m}
 function drawFiltre(){
   const sv=LS.get("ob_saved",[]);
   const SL=sv.map((f,i)=>[f,i]).filter(([f])=>fb(f)===BURO);
-  $("flist").innerHTML=`<p class="mut" style="margin:0 0 10px">Büro ${BURO} filtrelerin gösteriliyor. Diğer büronun filtreleri o büroya geçince görünür.</p>`+(SL.length?SL.map(([f,i])=>`<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(f.name)}</h2><span class="mut">${f.conds.length} koşul</span></div><p class="mut" style="margin:6px 0 12px">${esc(summ(f))}</p><div class="row">${cur?`<button class="btn sm" data-use="${i}">${esc(cur.e)} – ${esc(cur.p)} maçına uygula</button>`:""}<button class="btn ghost sm" data-scan="${i}">Günü tara</button><button class="btn ghost sm" data-rm="${i}">Sil</button></div></div>`).join(""):`<div class="card empty">Büro ${BURO} için kayıtlı filtren yok. Analiz bölümünde koşul kurup "Filtreyi kaydet"e bas.</div>`);
+  $("flist").innerHTML=`<p class="mut" style="margin:0 0 10px">${BAD(BURO)} filtrelerin gösteriliyor. Diğer büronun filtreleri o büroya geçince görünür.</p>`+(SL.length?SL.map(([f,i])=>`<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(f.name)}</h2><span class="mut">${f.conds.length} koşul</span></div><p class="mut" style="margin:6px 0 12px">${esc(summ(f))}</p><div class="row">${cur?`<button class="btn sm" data-use="${i}">${esc(cur.e)} – ${esc(cur.p)} maçına uygula</button>`:""}<button class="btn ghost sm" data-scan="${i}">Günü tara</button><button class="btn ghost sm" data-rm="${i}">Sil</button></div></div>`).join(""):`<div class="card empty">Büro ${BURO} için kayıtlı filtren yok. Analiz bölümünde koşul kurup "Filtreyi kaydet"e bas.</div>`);
   $("tF").innerHTML=SL.map(([f,i])=>`<option value="${i}">${esc(f.name)}</option>`).join("");
   {const ds=allDays();$("tDay").innerHTML=ds.map(d=>`<option value="${d}"${d===TODAY?" selected":""}>${d===TODAY?"Bugün":esc(dlab(d))}${d<TODAY?" (oynandı)":""}</option>`).join("")}
   $("fCode").value=SL.length?btoa(unescape(encodeURIComponent(JSON.stringify(SL.map(([f])=>f))))):"";
@@ -575,7 +575,7 @@ async function afterAuth(u){
   KEY=await crypto.subtle.importKey("raw",b2u(a.k),"AES-GCM",false,["decrypt"]);KEXP=p.bitis;
   if(p.rol!=="admin"&&!p.tg_onay){$("tgAd").textContent=p.ad||"Ad Soyad";$("tgBan").hidden=false;$("tgBan").style.display="flex"}
   const {data:fs}=await SB.from("filtreler").select("ad,kosullar,ayar").order("guncel",{ascending:false});
-  const db=(fs||[]).map(f=>{const b2=f.ad.startsWith("B2·");return {name:b2?f.ad.slice(3):f.ad,conds:f.kosullar,opts:{...(f.ayar||{}),...(b2?{buro:2}:{})}}});const kk=f=>((f.opts&&f.opts.buro)===2?"B2·":"")+f.name;const names=new Set(db.map(kk));
+  const db=(fs||[]).map(f=>{const bx=f.ad.startsWith("B2·")?2:f.ad.startsWith("B3·")?3:0;return {name:bx?f.ad.slice(3):f.ad,conds:f.kosullar,opts:{...(f.ayar||{}),...(bx?{buro:bx}:{})}}});const kk=f=>({2:"B2·",3:"B3·"}[(f.opts&&f.opts.buro)]||"")+f.name;const names=new Set(db.map(kk));
   const extra=LS.get("ob_saved",[]).filter(f=>!names.has(kk(f)));_lsSet("ob_saved",db.concat(extra));
   if(extra.length)syncF(db,db.concat(extra)).catch(()=>{});
   $("gMsg").textContent="";load().catch(e=>{$("ptxt").textContent="Veriler yüklenemedi. Sayfayı yenilemeyi dene.";});
