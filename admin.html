@@ -71,13 +71,13 @@ const addD=(d,n)=>{const t=new Date(d+"T12:00:00Z");t.setUTCDate(t.getUTCDate()+
 const AY=["Oca","Şub","Mar","Nis","May","Haz","Tem","Ağu","Eyl","Eki","Kas","Ara"];
 const dl=d=>{if(!d)return"–";const[y,m,g]=d.slice(0,10).split("-");return `${+g} ${AY[+m-1]}${y!==P.year?" "+y:""}`};
 const dt=s=>{if(!s)return"hiç";const t=new Date(s);const f=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});return f.format(t)};
-let SB,ME=null,COLS=[],COLS2=[],COLS3=[],U=[],F=[],tab="uye",open=new Set();
+let SB,ME=null,COLS=[],COLS2=[],COLS3=[],COLS4=[],U=[],F=[],tab="uye",open=new Set();
 const b2u=s=>{const b=atob(s.trim());const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
 async function decF(key,p){const r=await fetch(p,{cache:"no-store"});const u=b2u(await r.text());const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:u.slice(0,12)},key,u.slice(12));return JSON.parse(await new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream("gzip"))).text())}
-async function loadCols(k){try{const key=await crypto.subtle.importKey("raw",b2u(k),"AES-GCM",false,["decrypt"]);COLS=await decF(key,"e/cols.bin");try{COLS2=await decF(key,"e2/cols.bin")}catch(e){}try{COLS3=await decF(key,"e3/cols.bin")}catch(e){}}catch(e){COLS=[]}}
-const cn=(c,b)=>{const L=b===2?COLS2:b===3?COLS3:COLS;return L[c]?`${L[c][0]} · ${L[c][1]}`:`Market #${c}`};
+async function loadCols(k){try{const key=await crypto.subtle.importKey("raw",b2u(k),"AES-GCM",false,["decrypt"]);COLS=await decF(key,"e/cols.bin");try{COLS2=await decF(key,"e2/cols.bin")}catch(e){}try{COLS3=await decF(key,"e3/cols.bin")}catch(e){}try{COLS4=await decF(key,"e4/cols.bin")}catch(e){}}catch(e){COLS=[]}}
+const cn=(c,b)=>{const L=b===2?COLS2:b===3?COLS3:b===4?COLS4:COLS;return L[c]?`${L[c][0]} · ${L[c][1]}`:`Market #${c}`};
 const mode=c=>c.mode==="eq"?"tam oran":c.mode==="pct"?`± %${c.tol}`:`± ${c.tol}`;
-function fHtml(f,owner){const o=f.ayar||{};const op=[o.buro?(o.buro===3?"Betfred":`Büro ${o.buro}`):"",o.days?`son ${o.days} gün`:"",o.mbs==="12"||o.mbs==="mbs"?"MBS 1-2":"",o.lig==="same"?"aynı lig":""].filter(Boolean).join(" · ");
+function fHtml(f,owner){const o=f.ayar||{};const op=[o.buro?({3:"Betfred",4:"Betfair"}[o.buro]||`Büro ${o.buro}`):"",o.days?`son ${o.days} gün`:"",o.mbs==="12"||o.mbs==="mbs"?"MBS 1-2":"",o.lig==="same"?"aynı lig":""].filter(Boolean).join(" · ");
   return `<div class="f"><b>${esc(f.ad)}</b>${owner?`<span class="mut">${esc(owner)} · </span>`:""}<span class="mut">${dt(f.guncel)}${op?" · "+esc(op):""}</span><ul>${(f.kosullar||[]).map(c=>`<li>${esc(cn(c.c,o.buro||1))} <b style="display:inline">${esc(mode(c))}</b></li>`).join("")}</ul></div>`}
 function stats(){const act=U.filter(u=>u.rol==="admin"||u.bitis>=TODAY).length;const ist=x=>new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Istanbul"}).format(new Date(x));const td=U.filter(u=>u.olusma&&ist(u.olusma)===TODAY).length;
   const exp7=U.filter(u=>u.rol!=="admin"&&u.bitis>=TODAY&&u.bitis<=addD(TODAY,2)).length;

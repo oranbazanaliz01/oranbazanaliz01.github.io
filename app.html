@@ -113,7 +113,7 @@ textarea{width:100%;min-height:90px;padding:10px;font:500 14px/1.4 ui-monospace,
   <p class="mut" style="margin:6px 0 0"><a href="./">← Ana sayfaya dön</a></p>
 </div>
 <style>.tgn{background:color-mix(in srgb,#f5c84c 18%,var(--card));border:1px solid color-mix(in srgb,#f5c84c 55%,var(--line));border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:12px}.fl{display:grid;gap:4px;font-size:14px;color:var(--mut);margin-bottom:10px}.fl input{width:100%}.wide{width:100%}</style>
-<div id="buroBar" class="chips" hidden style="margin-bottom:12px;align-items:center"><span class="mut" style="flex:none;align-self:center">Veri:</span><button class="chip" data-bu="1">Büro 1</button><button class="chip" data-bu="2">Büro 2</button><button class="chip" data-bu="3">Betfred</button></div>
+<div id="buroBar" class="chips" hidden style="margin-bottom:12px;align-items:center"><span class="mut" style="flex:none;align-self:center">Veri:</span><button class="chip" data-bu="1">Büro 1</button><button class="chip" data-bu="2">Büro 2</button><button class="chip" data-bu="3">Betfred</button><button class="chip" data-bu="4">Betfair</button></div>
 <div id="tgBan" class="card tgn" hidden style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between">
   <span><b>Üyeliğini onaylat:</b> Telegram'dan bize özelden <b>"Kayıt oldum – <span id="tgAd"></span>"</b> yaz. Yazmayan üyelerin üyeliği sonlandırılır.</span>
   <a class="btn mint sm" href="https://t.me/as1709699" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none">Telegram'a git</a>
@@ -303,7 +303,7 @@ let SB=null,USER=null,PROF=null;
 const SB_URL="https://lyqvvndicmuwyoovrfpi.supabase.co",SB_KEY="sb_publishable_ssnFpSdKB_gyiIDtpaCYTQ_WxDbKuZD";
 const _lsSet=LS.set.bind(LS);LS.set=function(k,v){const prev=k==="ob_saved"?LS.get(k,[]):null;const r=_lsSet(k,v);if(k==="ob_saved"&&SB&&USER)syncF(prev,v).catch(()=>{});return r};
 async function syncF(prev,next){const pm=new Map(prev.map(f=>[f.name,JSON.stringify(f)]));const nn=new Set(next.map(f=>f.name));
-  const dk=f=>({2:"B2·",3:"B3·"}[(f.opts&&f.opts.buro)]||"")+f.name;const key=f=>dk(f);const pm2=new Map(prev.map(f=>[key(f),JSON.stringify(f)]));const up=next.filter(f=>pm2.get(key(f))!==JSON.stringify(f)).map(f=>({user_id:USER.id,ad:dk(f),kosullar:f.conds,ayar:f.opts||null,guncel:new Date().toISOString()}));
+  const dk=f=>({2:"B2·",3:"B3·",4:"B4·"}[(f.opts&&f.opts.buro)]||"")+f.name;const key=f=>dk(f);const pm2=new Map(prev.map(f=>[key(f),JSON.stringify(f)]));const up=next.filter(f=>pm2.get(key(f))!==JSON.stringify(f)).map(f=>({user_id:USER.id,ad:dk(f),kosullar:f.conds,ayar:f.opts||null,guncel:new Date().toISOString()}));
   if(up.length)await SB.from("filtreler").upsert(up,{onConflict:"user_id,ad"});
   const nk=new Set(next.map(key));const del=prev.filter(f=>!nk.has(key(f))).map(dk);if(del.length)await SB.from("filtreler").delete().eq("user_id",USER.id).in("ad",del)}
 let COLS=[],ALL=[],PAST=[],UP=[],cur=null,conds=[],selDay=null,MK=[];
@@ -329,11 +329,11 @@ async function login(code){
 async function getTxt(p){const r=await fetch(p,{cache:"no-store"});if(!r.ok)throw new Error(p);return r.text()}
 async function unpack(b64){const bin=atob(b64.trim());const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return JSON.parse(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream("gzip"))).text())}
 
-let BURO=1;const BS={};const LK=()=>"ob_last"+(BURO===2?"_b2":BURO===3?"_b3":"");const BAD=b=>b===3?"Betfred":"Büro "+b;const fb=f=>((f.opts&&f.opts.buro)||1);
+let BURO=1;const BS={};const LK=()=>"ob_last"+(BURO>1?"_b"+BURO:"");const BAD=b=>({3:"Betfred",4:"Betfair"})[b]||"Büro "+b;const fb=f=>((f.opts&&f.opts.buro)||1);
 const ciIn=(cols,m,o)=>cols.findIndex(c=>(c[0]===m&&c[1]===o)||(c[3]&&c[3][0]===m&&c[3][1]===o));
 async function loadB(b){
   if(BS[b])return BS[b];
-  const P=b===1?"e/":b===2?"e2/":"e3/";$("loading").hidden=false;$("pbar").style.width="0";$("ptxt").textContent="Başlıyor…";
+  const P=b===1?"e/":"e"+b+"/";$("loading").hidden=false;$("pbar").style.width="0";$("ptxt").textContent="Başlıyor…";
   const cols=await dec(P+"cols.bin");const idx=await dec(P+"index.bin");
   if(b===1){SEC=await dec("e/secim.bin");$("sUpd").textContent="Son güncelleme: "+idx.upd}
   const days=idx.days.map(x=>x[0]).filter(d=>dnum(d)>=dnum(TODAY)-120);const all=[];let done=0;
@@ -363,7 +363,7 @@ async function switchBuro(b){if(b===BURO)return;try{await loadB(b)}catch(e){$("p
 async function load(){
   $("gate").hidden=true;
   await loadB(1);let b=+LS.get("ob_buro",1)||1;
-  if(b===2||b===3){try{await loadB(b)}catch(e){b=1}}
+  if(b>1){try{await loadB(b)}catch(e){b=1}}
   useB(b);route();
 }
 
@@ -575,7 +575,7 @@ async function afterAuth(u){
   KEY=await crypto.subtle.importKey("raw",b2u(a.k),"AES-GCM",false,["decrypt"]);KEXP=p.bitis;
   if(p.rol!=="admin"&&!p.tg_onay){$("tgAd").textContent=p.ad||"Ad Soyad";$("tgBan").hidden=false;$("tgBan").style.display="flex"}
   const {data:fs}=await SB.from("filtreler").select("ad,kosullar,ayar").order("guncel",{ascending:false});
-  const db=(fs||[]).map(f=>{const bx=f.ad.startsWith("B2·")?2:f.ad.startsWith("B3·")?3:0;return {name:bx?f.ad.slice(3):f.ad,conds:f.kosullar,opts:{...(f.ayar||{}),...(bx?{buro:bx}:{})}}});const kk=f=>({2:"B2·",3:"B3·"}[(f.opts&&f.opts.buro)]||"")+f.name;const names=new Set(db.map(kk));
+  const db=(fs||[]).map(f=>{const bx=/^B[234]·/.test(f.ad)?+f.ad[1]:0;return {name:bx?f.ad.slice(3):f.ad,conds:f.kosullar,opts:{...(f.ayar||{}),...(bx?{buro:bx}:{})}}});const kk=f=>({2:"B2·",3:"B3·",4:"B4·"}[(f.opts&&f.opts.buro)]||"")+f.name;const names=new Set(db.map(kk));
   const extra=LS.get("ob_saved",[]).filter(f=>!names.has(kk(f)));_lsSet("ob_saved",db.concat(extra));
   if(extra.length)syncF(db,db.concat(extra)).catch(()=>{});
   $("gMsg").textContent="";load().catch(e=>{$("ptxt").textContent="Veriler yüklenemedi. Sayfayı yenilemeyi dene.";});
