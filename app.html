@@ -182,7 +182,7 @@ textarea{width:100%;min-height:90px;padding:10px;font:500 14px/1.4 ui-monospace,
         <button class="btn ghost sm" id="applyAll">Hepsine uygula</button>
       </div>
       <div class="opts" style="margin-top:14px">
-        <label>Dönem<select id="oDays"><option value="7">Son 7 gün</option><option value="15">Son 15 gün</option><option value="30">Son 30 gün</option><option value="45" selected>Son 45 gün</option><option value="90">Son 90 gün</option><option value="9999">Tüm arşiv</option></select></label>
+        <label>Dönem<select id="oDays"><option value="7">Son 7 gün</option><option value="15">Son 15 gün</option><option value="30">Son 30 gün</option><option value="45" selected>Son 45 gün</option><option value="90">Son 90 gün</option><option value="180">Son 6 ay</option><option value="365">Son 1 yıl</option><option value="730">Son 2 yıl</option><option value="9999">Tüm arşiv (Betfred/Betfair 5 yıl, yavaş)</option></select></label>
         <label>MBS<select id="oMbs"><option value="12">MBS 1-2</option><option value="all">Tüm MBS</option></select></label>
         <label>Lig<select id="oLig"><option value="all">Bütün ligler</option><option value="same">Sadece bu lig</option></select></label>
         <label>Oynanmış maç testi<select id="oZam"><option value="pre">Sadece maçtan önceki günler</option><option value="all">Bütün arşiv</option></select></label>
@@ -331,20 +331,26 @@ async function unpack(b64){const bin=atob(b64.trim());const u=new Uint8Array(bin
 
 let BURO=1;const BS={};const LK=()=>"ob_last"+(BURO>1?"_b"+BURO:"");const BAD=b=>({3:"Betfred",4:"Betfair"})[b]||"Büro "+b;const fb=f=>((f.opts&&f.opts.buro)||1);
 const ciIn=(cols,m,o)=>cols.findIndex(c=>(c[0]===m&&c[1]===o)||(c[3]&&c[3][0]===m&&c[3][1]===o));
+function rowsOf(d,rows,all){for(const a of rows){const o={};for(const k in a[9])o[k]=+a[9][k];
+  const r={k:a[0],d,s:a[1],l:a[2],e:a[3],p:a[4],m:a[5],iy:a[6],ms:a[7],ko:a[8],o};r.hs=sc(r.ms);r.is=sc(r.iy);r.im=imRes(r);all.push(r)}}
+async function fetchDays(P,days,all){let done=0,i=0;const N=days.length;
+  const work=async()=>{while(i<N){const d=days[i++];rowsOf(d,await dec(P+d+".bin"),all);done++;$("pbar").style.width=(done/N*100)+"%";$("ptxt").textContent=`${done}/${N} gün yüklendi`}};
+  await Promise.all(Array.from({length:Math.min(12,N)},work))}
+let LOADING=false;
+async function ensureRange(b,days){const S=BS[b];const need=dnum(TODAY)-days;if(!S||need>=S.from)return;
+  const ds=S.allDays.filter(d=>dnum(d)<S.from&&dnum(d)>=need);
+  if(ds.length){$("loading").hidden=false;$("pbar").style.width="0";$("ptxt").textContent=`Eski maçlar yükleniyor (${ds.length} gün)…`;
+    const add=[];await fetchDays(S.P,ds,add);for(const r of add)S.ALL.push(r);
+    S.PAST=S.ALL.filter(r=>r.hs).sort((a,b)=>b.d.localeCompare(a.d)||b.s.localeCompare(a.s));$("loading").hidden=true}
+  S.from=need;if(BURO===b){ALL=S.ALL;PAST=S.PAST;hdr()}}
 async function loadB(b){
   if(BS[b])return BS[b];
   const P=b===1?"e/":"e"+b+"/";$("loading").hidden=false;$("pbar").style.width="0";$("ptxt").textContent="Başlıyor…";
   const cols=await dec(P+"cols.bin");const idx=await dec(P+"index.bin");
   if(b===1){SEC=await dec("e/secim.bin");$("sUpd").textContent="Son güncelleme: "+idx.upd}
-  const days=idx.days.map(x=>x[0]).filter(d=>dnum(d)>=dnum(TODAY)-120);const all=[];let done=0;
-  await Promise.all(days.map(async d=>{
-    const rows=await dec(P+d+".bin");
-    for(const a of rows){const o={};for(const k in a[9])o[k]=+a[9][k];
-      const r={k:a[0],d,s:a[1],l:a[2],e:a[3],p:a[4],m:a[5],iy:a[6],ms:a[7],ko:a[8],o};
-      r.hs=sc(r.ms);r.is=sc(r.iy);r.im=imRes(r);all.push(r)}
-    done++;$("pbar").style.width=(done/days.length*100)+"%";$("ptxt").textContent=`${done}/${days.length} gün yüklendi`;
-  }));
-  const S={COLS:cols,ALL:all};
+  const FROM=dnum(TODAY)-120;const days=idx.days.map(x=>x[0]).filter(d=>dnum(d)>=FROM);const all=[];
+  await fetchDays(P,days,all);
+  const S={COLS:cols,ALL:all,P,allDays:idx.days.map(x=>x[0]),from:FROM};
   S.C={m1:ciIn(cols,"Maç Sonucu","MS 1"),mx:ciIn(cols,"Maç Sonucu","MS X"),m2:ciIn(cols,"Maç Sonucu","MS 2"),u25:ciIn(cols,"2,5 Gol Alt/Üst","Üst"),a25:ciIn(cols,"2,5 Gol Alt/Üst","Alt"),kg:ciIn(cols,"Karşılıklı Gol","Var"),kgy:ciIn(cols,"Karşılıklı Gol","Yok"),uv:ciIn(cols,"2,5 Alt/Üst ve Karşılıklı Gol","Üst & Var"),iy15:ciIn(cols,"1. Yarı 1,5 Gol Alt/Üst","Üst")};
   S.PAST=all.filter(r=>r.hs).sort((a,b)=>b.d.localeCompare(a.d)||b.s.localeCompare(a.s));
   S.UP=all.filter(r=>!r.hs&&r.d>=TODAY).sort((a,b)=>a.d.localeCompare(b.d)||a.s.localeCompare(b.s));
@@ -461,6 +467,9 @@ function results(){
     $("mOk").onclick=()=>{if($("mAlw").checked)LS.set("ob_eksik",true);OKMISS.add(String(cur.k));results()};
     $("mNext").onclick=()=>{if($("mAlw").checked)LS.set("ob_eksik",true);step(1)};return}
   if(!use.length){$("resInfo").textContent="";$("resBody").innerHTML=`<div class="empty">Filtredeki marketlerin hiçbiri bu maçta yok.</div>`;return}
+  {const o=opts(),S=BS[BURO],ref=cur.hs&&o.zam!=="all"?dnum(cur.d):dnum(TODAY);
+   if(S&&ref-o.days<S.from&&S.allDays.some(d=>dnum(d)<S.from&&dnum(d)>=ref-o.days)){if(!LOADING){LOADING=true;$("resInfo").textContent="Eski maçlar yükleniyor…";
+     ensureRange(BURO,dnum(TODAY)-(ref-o.days)).then(()=>{LOADING=false;results()},()=>{LOADING=false})}return}}
   const L=find(cur,use,opts()),s=stat(L);
   $("resInfo").textContent=`${s.n} eşleşme`+(cur.hs&&$("oZam").value!=="all"?` · ${dshort(cur.d)} öncesinden`:"")+(miss.length?` · ${miss.length} market hesaba katılmadı`:"");
   if(!s.n){$("resBody").innerHTML=`<div class="empty">Bu koşullara uyan geçmiş maç yok. Toleransı genişlet, dönemi uzat ya da bir koşulu çıkar.</div>`;return}
