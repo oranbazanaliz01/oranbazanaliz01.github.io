@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='12' fill='%2317b26a'/%3E%3Cg fill='none' stroke='%23fff' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M35.5 11.2A17 17 0 1 0 41 22.5' stroke-width='4.6' transform='translate%284.8 4.8%29 scale%28.8%29'/%3E%3Cpath d='M30.6 8.6l5.6 2.2-1.4 5.8' stroke-width='4' transform='translate%284.8 4.8%29 scale%28.8%29'/%3E%3C/g%3E%3Cg fill='%23fff' transform='translate%284.8 4.8%29 scale%28.8%29'%3E%3Crect x='15.6' y='25.5' width='4.6' height='8.5' rx='1.7'/%3E%3Crect x='21.9' y='21' width='4.6' height='13' rx='1.7'/%3E%3Crect x='28.2' y='16.5' width='4.6' height='17.5' rx='1.7'/%3E%3C/g%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>oranbaz · Açılış oranının ikizini bul</title>
+<meta name="description" content="ORANBAZ: maçların kesin açılış oranlarını geçmişteki ikizleriyle karşılaştır, kendi filtreni kur, günün seçimlerini gör.">
+<meta property="og:title" content="ORANBAZ · Açılış oranının ikizini bul">
+<meta property="og:description" content="Kesin açılış oranları, oran ikizi filtresi ve günün seçimleri.">
+<meta property="og:image" content="https://oranbazanaliz01.github.io/kapak.jpg">
+<meta name="theme-color" content="#0b3a24">
+<script>try{var _t=localStorage.getItem("ob_tema");if(_t)document.documentElement.dataset.theme=_t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--turf:#0f4d3a;--turf2:#17664c;--chalk:#f3faf5;--lime:#d4f25c;--limeink:#1b2800;--ink:#0f1d17;--mut:#56675e;--bg:#e7ece8;--card:#fff;--line:#d2dcd5;--win:#14854f;--lose:#c8372f;--flag:#ff6a3d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:450 17px/1.55 "Archivo",system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 max(5vw,16px)}
+h1,h2,h3,.logo{font-stretch:120%}
+.hero{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='260' viewBox='0 0 600 260' fill='none' stroke='%23ffffff' stroke-opacity='.09' stroke-width='2'%3E%3Cpath d='M300 0v260'/%3E%3Ccircle cx='300' cy='130' r='62'/%3E%3Cpath d='M600 60h-70v140h70M600 98h-26v64h26M0 60h70v140H0M0 98h26v64H0'/%3E%3C/svg%3E") center/cover no-repeat,var(--turf);color:var(--chalk);padding:16px 0 52px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.logo{font-weight:900;font-size:26px;letter-spacing:-.5px;text-decoration:none;color:var(--chalk)}.logo b{color:var(--lime)}
+.hgrid{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center;margin-top:40px}
+@media(max-width:820px){.hgrid{grid-template-columns:1fr;gap:28px;margin-top:26px}}
+h1{font-weight:900;font-size:clamp(40px,7.4vw,78px);line-height:.96;letter-spacing:-1.5px;margin:0 0 16px;text-wrap:balance}
+.lead{font-size:clamp(17px,2vw,20px);color:#c7dccf;max-width:32em;margin:0 0 24px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:12px;min-height:52px;padding:0 22px;font-weight:800;text-decoration:none;font-size:17px}
+.btn.lime{background:var(--lime);color:var(--limeink)}.btn.line{border:1.5px solid rgba(255,255,255,.35);color:var(--chalk)}
+.cta{display:flex;flex-wrap:wrap;gap:12px}
+.sheet{background:var(--card);color:var(--ink);border-radius:14px;overflow:hidden;box-shadow:0 30px 60px rgba(0,20,12,.45)}
+.sheet .hd{padding:12px 14px;border-bottom:1px solid var(--line)}
+.sheet .hd b{display:block;font-size:17px;font-stretch:115%}.sheet .hd span{font-size:13px;color:var(--mut)}
+.chips{display:flex;flex-wrap:wrap;gap:5px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.chips span{font-size:12px;background:#f1f5f2;border:1px solid var(--line);border-radius:6px;padding:2px 7px;color:var(--mut)}.chips b{color:var(--ink)}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:13px}
+th,td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px;text-align:center;white-space:nowrap}
+th{background:var(--turf);color:var(--chalk);font-size:12px;font-weight:700}
+th.cc{background:#1d6a51;color:var(--lime)}
+td.tl{text-align:left;font-weight:650}td.cc{background:#f4fbe0;font-weight:700}
+tr:nth-child(even) td{background:#f6f9f7}
+td.ok{background:#dcefe3!important;color:var(--win);font-weight:850}td.no{background:#f7e1df!important;color:var(--lose);font-weight:850}
+.cnt{display:flex;justify-content:space-between;align-items:center;background:var(--turf);color:#cfe3d8;padding:10px 14px;font-size:13px}.cnt b{font-size:24px;color:var(--lime);font-stretch:118%}
+section{padding:56px 0 8px}
+h2{font-weight:900;font-size:clamp(28px,4vw,42px);line-height:1.04;letter-spacing:-.6px;margin:0 0 10px;text-wrap:balance}
+.sub{color:var(--mut);margin:0 0 26px;max-width:40em}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}@media(max-width:820px){.steps{grid-template-columns:1fr}}
+.step{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.step .no{width:32px;height:32px;border-radius:50%;background:var(--turf);color:var(--lime);display:grid;place-items:center;font-weight:900}
+.step h3{margin:12px 0 4px;font-size:19px}.step p{margin:0;color:var(--mut);font-size:16px}
+.mk{display:flex;flex-wrap:wrap;gap:10px}
+.mk div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+.mk b{display:block;font-size:20px;font-stretch:115%}.mk span{color:var(--mut);font-size:15px}
+.tg{background:var(--turf);color:var(--chalk);border-radius:18px;padding:30px;display:flex;flex-wrap:wrap;gap:18px;align-items:center;justify-content:space-between}
+.tg p{margin:0;color:#c7dccf;max-width:36em}
+footer{padding:40px 0 34px;color:var(--mut);font-size:14px}
+.logo{display:inline-flex;align-items:center;gap:.38em}.logo .mk{width:1.3em;height:1.3em;flex:none}
+.bd{display:inline-block;min-width:34px;padding:2px 5px;border-radius:5px;font-size:10.5px;font-weight:800;line-height:1.35}.bd.by{background:#e0f0e6;color:var(--win);box-shadow:inset 0 0 0 1px #a9d6bb}.bd.bn{background:#f9e6e4;color:var(--lose);box-shadow:inset 0 0 0 1px #ecbab5}.bd.btg{background:#f1f5f2;box-shadow:inset 0 0 0 1px var(--line)}.bd.b6{background:#7b3be0;color:#fff}
+tr.rsp td{background:#ffd9cb!important}tr.rbig td{background:#e6dbfa!important}
+/* ================= YENİ TEMA (açık / koyu) ================= */
+:root{--bg:#f1f4f2;--card:#ffffff;--ink:#0c2a1e;--mut:#6b7a73;--line:#e3e9e5;--line2:#cfd9d3;--soft:#f3f6f4;--zeb:transparent;
+  --acc:#17b26a;--acc-ink:#ffffff;--acc-l:#3ee39d;--deep:#0b3a24;--hdr:#ffffff;--chip:#e9f6ef;--btn:#0b3a24;--btn-ink:#ffffff;
+  --turf:var(--deep);--turf2:var(--acc);--chalk:#ffffff;--lime:var(--acc);--limeink:#ffffff;--win:#17b26a;--lose:#e0533f;--flag:#ff7a45;
+  --t6b:#e7ecff;--t6c:#3651d4;--tsb:#fff0e5;--tsc:#cf5317;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0a0f0d;--card:#111816;--ink:#e6efe9;--mut:#8b9a92;--line:#1f2a25;--line2:#33413a;--soft:#151e1a;
+  --acc:#2fe39a;--acc-ink:#04130c;--acc-l:#2fe39a;--deep:#0f2219;--hdr:#0d1311;--chip:#12271d;--btn:#2fe39a;--btn-ink:#04130c;--chalk:#e6efe9;--limeink:#04130c;--win:#2fe39a;--lose:#ff7466;
+  --t6b:#1b2548;--t6c:#8fa6ff;--tsb:#3a2113;--tsc:#ff9b63;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0a0f0d;--card:#111816;--ink:#e6efe9;--mut:#8b9a92;--line:#1f2a25;--line2:#33413a;--soft:#151e1a;
+  --acc:#2fe39a;--acc-ink:#04130c;--acc-l:#2fe39a;--deep:#0f2219;--hdr:#0d1311;--chip:#12271d;--btn:#2fe39a;--btn-ink:#04130c;--chalk:#e6efe9;--limeink:#04130c;--win:#2fe39a;--lose:#ff7466;
+  --t6b:#1b2548;--t6c:#8fa6ff;--tsb:#3a2113;--tsc:#ff9b63;color-scheme:dark}
+
+body{font-family:"Space Grotesk",system-ui,sans-serif;background:var(--bg);color:var(--ink)}h1,h2,h3,.logo{font-stretch:normal}
+.hero{background:linear-gradient(var(--hdr) 0 70px,var(--line) 70px 71px,var(--bg) 71px)!important;color:var(--ink);padding:0 0 40px}.hero .top{height:70px;padding:0}
+.logo{color:var(--ink)!important;font-weight:700;letter-spacing:-.04em;font-size:27px}.logo b{color:var(--acc)!important}.logo .mk{color:var(--acc);width:1.25em;height:1.25em}
+h1{font-weight:700;letter-spacing:-.035em;color:var(--ink)}h1 em{font-style:normal;color:var(--acc)}.lead{color:var(--mut)}
+.btn.lime{background:var(--acc);color:var(--acc-ink)}.btn.line{border:1.5px solid var(--line2);color:var(--ink)}.btn.dk{background:var(--btn);color:var(--btn-ink)}
+.thm{border:1px solid var(--line2);background:var(--card);color:var(--ink);border-radius:12px;min-height:42px;min-width:42px;display:inline-grid;place-items:center;cursor:pointer}.thm svg{width:18px;height:18px}
+.sheet{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;box-shadow:0 24px 60px rgba(5,30,18,.12)}.sheet .hd{border-color:var(--line)}.sheet .hd span{color:var(--mut)}
+table th{background:var(--card);color:var(--mut);font-size:11px;letter-spacing:.06em;text-transform:uppercase;border-right:0;border-color:var(--line)}table td{border-right:0;border-color:var(--line)}tr:nth-child(even) td{background:transparent}
+tr.rsp td,tr.rbig td{background:transparent!important}
+.cnt{background:var(--deep);color:rgba(255,255,255,.75)}.cnt b{color:var(--acc-l);font-stretch:normal}
+.bd.by{background:var(--chip);color:var(--acc);box-shadow:none}.bd.bn{background:transparent;color:var(--mut);box-shadow:inset 0 0 0 1px var(--line2)}.bd.btg{background:var(--soft);color:var(--ink);box-shadow:none}.bd.b6{background:var(--t6b);color:var(--t6c)}
+.step,.mk div{background:var(--card);border-color:var(--line);border-radius:18px}.step .no{background:var(--acc);color:var(--acc-ink)}.step p,.mk span,.sub{color:var(--mut)}
+.tg{background:var(--deep)}.tg p{color:rgba(255,255,255,.75)}.tg h2{color:#fff!important}.tg .btn.line{color:#fff;border-color:rgba(255,255,255,.35)}
+footer{color:var(--mut)}footer .logo{color:var(--ink)!important}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <div class="top"><a class="logo" href="./"><svg class="mk" viewBox="0 0 48 48" aria-hidden="true" fill="none"><path d="M35.5 11.2A17 17 0 1 0 41 22.5" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/><path d="M30.6 8.6l5.6 2.2-1.4 5.8" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="15.6" y="25.5" width="4.6" height="8.5" rx="1.7" fill="currentColor"/><rect x="21.9" y="21" width="4.6" height="13" rx="1.7" fill="currentColor"/><rect x="28.2" y="16.5" width="4.6" height="17.5" rx="1.7" fill="currentColor"/></svg><span>oran<b>baz</b></span></a><span style="display:flex;gap:10px"><button class="thm" id="thm" type="button" aria-label="Açık / koyu mod"></button><a class="btn dk" href="app.html" style="min-height:42px;font-size:15px;padding:0 16px">Üye girişi</a></span></div>
+    <div class="hgrid">
+      <div>
+        <h1>Açılış oranının <em>ikizini</em> bul.</h1>
+        <p class="lead">ORANBAZ her maçın kesin açılış oranını kaydeder. Bir maç seç, oranlarını tek tek ekle; aynı oranlarla açılmış geçmiş maçlar ve nasıl bittikleri tabloda karşına gelsin.</p>
+        <div class="cta"><a class="btn lime" href="app.html">Kayıt ol, başla</a><a class="btn line" href="https://t.me/oranbazanaliz" target="_blank" rel="noopener">Telegram kanalı</a></div>
+      </div>
+      <div class="sheet" aria-label="Örnek ikiz tablosu">
+        <div class="hd"><b>Örnek maç A – Örnek maç B</b><span>Temsili görünüm · gerçek ikizler uygulamada</span></div>
+        
+        <div class="cnt"><span>3 adımdan sonra kalan</span><b>4 maç</b></div>
+        <table><thead><tr><th>Ev / Dep</th><th>1Y</th><th>MS</th><th>TG</th><th>2,5</th><th>KG</th></tr></thead><tbody><tr><td class="tl">İkiz 1<br><span style="font-weight:500">İkiz 1</span></td><td>1-1</td><td><b>3-1</b></td><td><span class="bd btg">4-5</span></td><td><span class="bd by">ÜST</span></td><td><span class="bd by">VAR</span></td></tr><tr class="rsp"><td class="tl">İkiz 2<br><span style="font-weight:500">İkiz 2</span></td><td>0-1</td><td><b>2-1</b></td><td><span class="bd btg">2-3</span></td><td><span class="bd by">ÜST</span></td><td><span class="bd by">VAR</span></td></tr><tr><td class="tl">İkiz 3<br><span style="font-weight:500">İkiz 3</span></td><td>1-0</td><td><b>1-0</b></td><td><span class="bd btg">0-1</span></td><td><span class="bd bn">ALT</span></td><td><span class="bd bn">YOK</span></td></tr><tr class="rbig"><td class="tl">İkiz 4<br><span style="font-weight:500">İkiz 4</span></td><td>2-2</td><td><b>4-3</b></td><td><span class="bd b6">6+</span></td><td><span class="bd by">ÜST</span></td><td><span class="bd by">VAR</span></td></tr></tbody></table>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+<section>
+  <h2>Nasıl çalışır?</h2>
+  <p class="sub">Oranlar sonradan oynar. ORANBAZ sadece açılış anındaki oranı kaydeder; geç yakalanan oran arşive girmez.</p>
+  <div class="steps">
+    <div class="step"><span class="no">1</span><h3>Maçı seç</h3><p>Bugünün ya da oynanmış günlerin maçlarından birine dokun.</p></div>
+    <div class="step"><span class="no">2</span><h3>Oranları tek tek ekle</h3><p>Her oran bir adım olur. Her adımda kaç geçmiş maç kaldığını anında görürsün.</p></div>
+    <div class="step"><span class="no">3</span><h3>Tabloyu aç</h3><p>Kalan ikizler skor, İY/MS, korner ve oranlarıyla tablo halinde listelenir. Ekran görüntüsü almaya hazır.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>Nasıl kullanılır? 50 saniyede izle</h2>
+  <div style="width:min(300px,78vw);aspect-ratio:9/16;border-radius:22px;overflow:hidden;background:var(--turf);border:5px solid var(--turf)"><video src="nasil2.mp4" poster="nasil2.jpg" controls playsinline preload="none" style="width:100%;height:100%;object-fit:cover;display:block"></video></div>
+</section>
+
+<section>
+  <h2>Odaklandığımız marketler</h2>
+  <p class="sub">Her maç için 100'den fazla marketin açılış oranı var. Öne çıkardıklarımız:</p>
+  <div class="mk">
+    <div><b>2,5 Üst</b><span>Gol beklenen maçlar</span></div>
+    <div><b>Karşılıklı Gol</b><span>İki takım da atar mı?</span></div>
+    <div><b>İY/MS 2/1 · 1/2</b><span>Sürpriz dönüşler</span></div>
+  </div>
+</section>
+
+<section>
+  <div class="tg">
+    <div><h2 style="color:var(--chalk)">Telegram'da görüşelim</h2><p>Günün seçimleri, yeni özellikler ve destek için kanala katıl. Kayıt olduktan sonra özelden "Kayıt oldum – Ad Soyad" yazmayı unutma.</p></div>
+    <div class="cta"><a class="btn lime" href="https://t.me/oranbazanaliz" target="_blank" rel="noopener">Kanala katıl</a><a class="btn line" href="https://t.me/as1709699" target="_blank" rel="noopener">Özelden yaz</a></div>
+  </div>
+</section>
+</main>
+
+<footer class="wrap">
+  <div class="logo" style="font-weight:900;color:var(--ink);font-stretch:120%;font-size:22px;margin-bottom:6px"><svg class="mk" viewBox="0 0 48 48" aria-hidden="true" fill="none"><path d="M35.5 11.2A17 17 0 1 0 41 22.5" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/><path d="M30.6 8.6l5.6 2.2-1.4 5.8" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="15.6" y="25.5" width="4.6" height="8.5" rx="1.7" fill="currentColor"/><rect x="21.9" y="21" width="4.6" height="13" rx="1.7" fill="currentColor"/><rect x="28.2" y="16.5" width="4.6" height="17.5" rx="1.7" fill="currentColor"/></svg><span>oran<b>baz</b></span></div>
+  Tablolar geçmiş verinin özetidir; tahmin değildir, bilgi amaçlıdır. Kazanç garantisi yoktur. 18 yaş altı bahis oynayamaz, sorumlu oyna.
+</footer>
+<script>(function(){const S='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>',M='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z"/></svg>';const b=document.getElementById("thm");if(!b)return;const ne=()=>document.documentElement.dataset.theme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");const ic=()=>{b.innerHTML=ne()==="dark"?S:M};b.onclick=()=>{const n=ne()==="dark"?"light":"dark";document.documentElement.dataset.theme=n;try{localStorage.setItem("ob_tema",n)}catch(e){}ic()};ic()})()</script>
+<!-- Yasal uyarı: her tarayıcıda bir kez onay ister -->
+<div id="yasal" role="dialog" aria-modal="true" aria-labelledby="yasalT" hidden>
+  <div class="ys-box">
+    <div class="ys-hd"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20L12 3Z" fill="currentColor"/><path d="M12 10v4.5M12 17.2v.3" stroke="#1a1a1a" stroke-width="2.2" stroke-linecap="round"/></svg><h2 id="yasalT">Yasal uyarı</h2></div>
+    <div class="ys-bd">
+      <p><b class="ys-y">oranbaz</b>, maçların açılış oranlarını geçmişteki benzer maçlarla karşılaştırmaya yarayan bir <b>istatistik ve analiz aracıdır</b>.</p>
+      <p>Sitemiz <b class="ys-y">bahis oynatmaz, bahis almaz ve bahse özendirmez.</b> Gösterilen tablolar geçmiş verinin özetidir; tahmin değildir ve hiçbir analizin <b>kazanç garantisi yoktur</b>. <b class="ys-r">Bahis ciddi maddi kayıplara yol açabilir.</b></p>
+      <p>Her kullanıcı yaşadığı ülkenin yasalarına uymakla yükümlüdür. Türkiye'de bahis yalnızca yasal izni olan kuruluşlar üzerinden oynanabilir. <b>18 yaşından küçükler</b> siteyi kullanamaz.</p>
+    </div>
+    <div class="ys-ft"><button type="button" class="ys-ok" id="yasalOk"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M7.5 12.3l3 3 6-6.3" fill="none" stroke="var(--ys-btn,#0b3a24)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>18 yaşından büyüğüm, okudum</button>
+      <a class="ys-no" href="https://www.google.com" rel="noopener">18 yaşından küçüğüm, çık</a></div>
+  </div>
+</div>
+<style>
+#yasal{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:16px;background:rgba(4,12,8,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#yasal[hidden]{display:none}
+#yasal .ys-box{width:min(560px,100%);max-height:calc(100dvh - 32px);overflow:auto;background:var(--card,#fff);color:var(--ink,#0c2a1e);border:1px solid var(--line,#e3e9e5);border-radius:20px;box-shadow:0 30px 80px rgba(0,0,0,.45);font-family:"Space Grotesk",system-ui,sans-serif}
+#yasal .ys-hd{display:flex;align-items:center;gap:10px;padding:18px 22px;border-bottom:1px solid var(--line,#e3e9e5)}
+#yasal .ys-hd svg{width:24px;height:24px;color:#f5b400;flex:none}#yasal h2{margin:0;font-size:21px;font-weight:700;color:#d99a00;letter-spacing:-.01em}
+#yasal .ys-bd{padding:6px 22px 4px;font-size:15.5px;line-height:1.6}#yasal .ys-bd p{margin:12px 0}
+#yasal .ys-y{background:#f5e33a;color:#1a1a1a;padding:0 3px;border-radius:3px}#yasal .ys-r{color:#e0533f}
+#yasal .ys-ft{padding:16px 22px 20px;border-top:1px solid var(--line,#e3e9e5);display:grid;gap:10px;justify-items:center}
+#yasal .ys-ok{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border:0;border-radius:14px;background:var(--acc,#17b26a);color:var(--acc-ink,#fff);font:700 16.5px "Space Grotesk",system-ui,sans-serif;cursor:pointer}
+#yasal .ys-ok svg{width:20px;height:20px;--ys-btn:var(--acc,#17b26a)}#yasal .ys-ok:focus-visible{outline:3px solid var(--ink,#0c2a1e);outline-offset:2px}
+#yasal .ys-no{font-size:13px;color:var(--mut,#6b7a73)}
+</style>
+<script>(function(){var K="ob_yasal_v1",d=document.getElementById("yasal");var ok=false;try{ok=localStorage.getItem(K)==="1"}catch(e){}
+if(ok){d.remove();return}d.hidden=false;document.documentElement.style.overflow="hidden";var b=document.getElementById("yasalOk");setTimeout(function(){b.focus()},50);
+d.addEventListener("keydown",function(e){if(e.key==="Tab"){var f=[b,d.querySelector(".ys-no")];var i=f.indexOf(document.activeElement);e.preventDefault();f[(i+(e.shiftKey?f.length-1:1))%f.length].focus()}});
+b.addEventListener("click",function(){try{localStorage.setItem(K,"1")}catch(e){}document.documentElement.style.overflow="";d.remove()})})()</script>
+
+</body>
+</html>

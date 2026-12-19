@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<script>try{var _t=localStorage.getItem("ob_tema");if(_t)document.documentElement.dataset.theme=_t}catch(e){}</script>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='12' fill='%2317b26a'/%3E%3Cg fill='none' stroke='%23fff' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M35.5 11.2A17 17 0 1 0 41 22.5' stroke-width='4.6' transform='translate%284.8 4.8%29 scale%28.8%29'/%3E%3Cpath d='M30.6 8.6l5.6 2.2-1.4 5.8' stroke-width='4' transform='translate%284.8 4.8%29 scale%28.8%29'/%3E%3C/g%3E%3Cg fill='%23fff' transform='translate%284.8 4.8%29 scale%28.8%29'%3E%3Crect x='15.6' y='25.5' width='4.6' height='8.5' rx='1.7'/%3E%3Crect x='21.9' y='21' width='4.6' height='13' rx='1.7'/%3E%3Crect x='28.2' y='16.5' width='4.6' height='17.5' rx='1.7'/%3E%3C/g%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ORANBAZ · Admin</title>
+<meta name="robots" content="noindex">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#0f4d3a;--mint:#d4f25c;--gold:#d4f25c;--ink:#0f1d17;--mut:#56675e;--bg:#e7ece8;--card:#fff;--line:#d2dcd5;--soft:#f1f5f2;--win:#14a37f;--lose:#e0664a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 "Space Grotesk",system-ui,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+.wrap{max-width:1100px;margin:0 auto;padding:0 max(4vw,14px)}
+header{background:linear-gradient(135deg,#0f4d3a,#17664c);color:#fff;padding:16px 0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.logo{font-weight:800;font-size:24px;color:#fff;text-decoration:none}.logo b{color:var(--mint)}.logo i{font-style:normal;color:var(--gold);font-size:15px;margin-left:8px}
+.top a{color:#b8d2c4;font-size:14px}
+main{padding:18px 0 40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+h1{font-size:28px;margin:0 0 8px}h2{font-size:19px;margin:0 0 10px}
+.mut{color:var(--mut);font-size:14px}
+.stats{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}@media(max-width:700px){.stats{grid-template-columns:repeat(2,1fr)}}
+.st{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}.st b{font-size:26px;display:block;line-height:1.1}.st span{color:var(--mut);font-size:13px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input[type=text],input[type=email],input[type=password],input[type=search],textarea,select{border:1px solid var(--line);background:var(--soft);border-radius:12px;min-height:44px;padding:0 12px;font-size:16px}
+textarea{width:100%;min-height:60px;padding:8px 10px;font-size:14px}
+.btn{border:0;border-radius:12px;min-height:40px;padding:0 14px;font-weight:700;cursor:pointer;background:var(--navy);color:#fff}
+.btn.mint{background:var(--mint);color:#1b2800}.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}.btn.red{background:transparent;border:1px solid var(--lose);color:var(--lose)}
+.btn.sm{min-height:34px;padding:0 10px;font-size:14px}
+.chips{display:flex;gap:8px;overflow-x:auto;margin-bottom:12px}
+.chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;font-weight:700;font-size:14px;cursor:pointer}.chip.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.u{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+.u .h{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;cursor:pointer}
+.u .nm{font-weight:800;font-size:17px}.u .em{color:var(--mut);font-size:14px;word-break:break-all}
+.bd{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:800}
+.bd.on{background:#e3f8f2;color:#0f8a6c}.bd.off{background:#fde8e2;color:#c4511f}.bd.adm{background:#fdf3d6;color:#a77b00}
+.meta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mut);margin-top:6px}
+.det{margin-top:10px;border-top:1px dashed var(--line);padding-top:10px}
+.f{background:var(--soft);border-radius:12px;padding:10px;margin-bottom:8px}.f b{display:block}.f ul{margin:4px 0 0;padding-left:18px;font-size:14px}
+.empty{padding:24px;text-align:center;color:var(--mut)}
+.logo{display:inline-flex;align-items:center;gap:.38em}.logo .mk{width:1.3em;height:1.3em;flex:none}
+/* ================= YENİ TEMA (açık / koyu) ================= */
+:root{--bg:#f1f4f2;--card:#ffffff;--ink:#0c2a1e;--mut:#6b7a73;--line:#e3e9e5;--line2:#cfd9d3;--soft:#f3f6f4;--zeb:transparent;
+  --acc:#17b26a;--acc-ink:#ffffff;--acc-l:#3ee39d;--deep:#0b3a24;--hdr:#ffffff;--chip:#e9f6ef;--btn:#0b3a24;--btn-ink:#ffffff;
+  --turf:var(--deep);--turf2:var(--acc);--chalk:#ffffff;--lime:var(--acc);--limeink:#ffffff;--win:#17b26a;--lose:#e0533f;--flag:#ff7a45;
+  --t6b:#e7ecff;--t6c:#3651d4;--tsb:#fff0e5;--tsc:#cf5317;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0a0f0d;--card:#111816;--ink:#e6efe9;--mut:#8b9a92;--line:#1f2a25;--line2:#33413a;--soft:#151e1a;
+  --acc:#2fe39a;--acc-ink:#04130c;--acc-l:#2fe39a;--deep:#0f2219;--hdr:#0d1311;--chip:#12271d;--btn:#2fe39a;--btn-ink:#04130c;--chalk:#e6efe9;--limeink:#04130c;--win:#2fe39a;--lose:#ff7466;
+  --t6b:#1b2548;--t6c:#8fa6ff;--tsb:#3a2113;--tsc:#ff9b63;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0a0f0d;--card:#111816;--ink:#e6efe9;--mut:#8b9a92;--line:#1f2a25;--line2:#33413a;--soft:#151e1a;
+  --acc:#2fe39a;--acc-ink:#04130c;--acc-l:#2fe39a;--deep:#0f2219;--hdr:#0d1311;--chip:#12271d;--btn:#2fe39a;--btn-ink:#04130c;--chalk:#e6efe9;--limeink:#04130c;--win:#2fe39a;--lose:#ff7466;
+  --t6b:#1b2548;--t6c:#8fa6ff;--tsb:#3a2113;--tsc:#ff9b63;color-scheme:dark}
+
+body{background:var(--bg);color:var(--ink)}:root{--navy:var(--deep);--mint:var(--acc);--gold:var(--acc)}
+.logo{letter-spacing:-.04em}.logo b{color:var(--acc)!important}.logo .mk{color:var(--acc)}
+.bd.ban{background:#c8372f;color:#fff}
+.onl{background:var(--card,#fff);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:12px 0}
+.onh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.onh .mut{font-size:12px;margin-left:auto}
+.dot{width:9px;height:9px;border-radius:50%;background:#17b26a;box-shadow:0 0 0 3px rgba(23,178,106,.22);display:inline-block;flex:none;animation:nb 2s infinite}@keyframes nb{50%{box-shadow:0 0 0 6px rgba(23,178,106,0)}}
+@media (prefers-reduced-motion:reduce){.dot{animation:none}}
+.onp{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.onc{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--soft,#f3f6f4);color:inherit;border-radius:999px;padding:5px 12px 5px 10px;font:inherit;font-size:14px;cursor:pointer}.onc small{color:var(--mut);font-size:11.5px}
+[data-id].hl{outline:3px solid var(--acc,#17b26a);outline-offset:2px;border-radius:14px}
+</style>
+</head>
+<body>
+<header><div class="wrap top"><a class="logo" href="./"><svg class="mk" viewBox="0 0 48 48" aria-hidden="true" fill="none"><path d="M35.5 11.2A17 17 0 1 0 41 22.5" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/><path d="M30.6 8.6l5.6 2.2-1.4 5.8" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="15.6" y="25.5" width="4.6" height="8.5" rx="1.7" fill="currentColor"/><rect x="21.9" y="21" width="4.6" height="13" rx="1.7" fill="currentColor"/><rect x="28.2" y="16.5" width="4.6" height="17.5" rx="1.7" fill="currentColor"/></svg><span>oran<b>baz</b></span><i>ADMIN</i></a><span><a href="app.html">Uygulama</a> · <a href="#" id="out">Çıkış</a></span></div></header>
+<main class="wrap">
+  <div id="gate" class="card" hidden style="max-width:440px;margin:30px auto">
+    <h1>Admin girişi</h1>
+    <form id="fL"><input type="email" id="lM" placeholder="E-posta" style="width:100%;margin-bottom:8px" autocomplete="email"><input type="password" id="lP" placeholder="Şifre" style="width:100%;margin-bottom:10px" autocomplete="current-password"><button class="btn mint" style="width:100%">Giriş</button></form>
+    <p id="gM" class="mut" role="status"></p>
+  </div>
+  <div id="body" hidden>
+    <div class="stats" id="stats"></div>
+    <div class="onl" id="onl"></div>
+    <div class="card" style="margin-top:14px">
+      <div class="chips"><button class="chip on" data-t="uye">Üyeler</button><button class="chip" data-t="flt">Tüm filtreler</button></div>
+      <div class="row" style="margin-bottom:12px"><input type="search" id="q" placeholder="İsim, e-posta ya da filtre ara" style="flex:1"><select id="srt" aria-label="Sırala"><option value="yeni">En yeni kayıt</option><option value="onay">Telegram onayı bekleyenler</option><option value="giris">Son giriş</option><option value="bitis">Bitişi yakın</option><option value="filtre">En çok filtre</option></select></div>
+      <div id="list"></div>
+    </div>
+  </div>
+</main>
+<script>
+{
+const SB_URL="https://lyqvvndicmuwyoovrfpi.supabase.co",SB_KEY="sb_publishable_ssnFpSdKB_gyiIDtpaCYTQ_WxDbKuZD";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const P=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Istanbul",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date()).map(x=>[x.type,x.value]));
+const TODAY=`${P.year}-${P.month}-${P.day}`;
+const addD=(d,n)=>{const t=new Date(d+"T12:00:00Z");t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10)};
+const AY=["Oca","Şub","Mar","Nis","May","Haz","Tem","Ağu","Eyl","Eki","Kas","Ara"];
+const dl=d=>{if(!d)return"–";const[y,m,g]=d.slice(0,10).split("-");return `${+g} ${AY[+m-1]}${y!==P.year?" "+y:""}`};
+const dt=s=>{if(!s)return"hiç";const t=new Date(s);const f=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});return f.format(t)};
+let SB,ME=null,COLS=[],COLS2=[],COLS3=[],COLS4=[],COLS5=[],COLS6=[],COLS7=[],COLS8=[],COLS9=[],COLS10=[],COLS11=[],COLS12=[],COLS13=[],U=[],F=[],tab="uye",open=new Set();
+const b2u=s=>{const b=atob(s.trim());const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
+async function decF(key,p){const r=await fetch(p,{cache:"no-store"});const u=b2u(await r.text());const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:u.slice(0,12)},key,u.slice(12));return JSON.parse(await new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream("gzip"))).text())}
+async function loadCols(k){try{const key=await crypto.subtle.importKey("raw",b2u(k),"AES-GCM",false,["decrypt"]);COLS=await decF(key,"e/cols.bin");try{COLS2=await decF(key,"e2/cols.bin")}catch(e){}try{COLS3=await decF(key,"e3/cols.bin")}catch(e){}try{COLS4=await decF(key,"e4/cols.bin")}catch(e){}try{COLS5=await decF(key,"e5/cols.bin")}catch(e){}try{COLS6=await decF(key,"e6/cols.bin")}catch(e){}try{COLS7=await decF(key,"e7/cols.bin")}catch(e){}try{COLS8=await decF(key,"e8/cols.bin")}catch(e){}try{COLS9=await decF(key,"e9/cols.bin")}catch(e){}try{COLS10=await decF(key,"e10/cols.bin")}catch(e){}try{COLS11=await decF(key,"e11/cols.bin")}catch(e){}try{COLS12=await decF(key,"e12/cols.bin")}catch(e){}try{COLS13=await decF(key,"e13/cols.bin")}catch(e){}}catch(e){COLS=[]}}
+const cn=(c,b)=>{const L=b===2?COLS2:b===3?COLS3:b===4?COLS4:b===5?COLS5:b===6?COLS6:b===7?COLS7:b===8?COLS8:b===9?COLS9:b===10?COLS10:b===11?COLS11:b===12?COLS12:b===13?COLS13:COLS;return L[c]?`${L[c][0]} · ${L[c][1]}`:`Market #${c}`};
+const mode=c=>(c.v2?`çift yön, 2. oran ${(+c.v2).toFixed(2)} · `:"")+(c.mode==="eq"?"tam oran":c.mode==="pct"?`± %${c.tol}`:`± ${c.tol}`);
+function fHtml(f,owner){const o=f.ayar||{};const op=[o.buro?({2:"TR2",3:"Betfred",4:"Betfair",5:"Bwin",6:"Bet365",7:"Betway",8:"10bet",9:"Unibet",10:"William Hill",11:"BetMGM",12:"7BetUK",13:"BetVictor"}[o.buro]||`Büro ${o.buro}`):"",o.days?`son ${o.days} gün`:"",o.mbs==="12"||o.mbs==="mbs"?"MBS 1-2":"",o.lig==="same"?"aynı lig":""].filter(Boolean).join(" · ");
+  return `<div class="f"><b>${esc(f.ad)}</b>${owner?`<span class="mut">${esc(owner)} · </span>`:""}<span class="mut">${dt(f.guncel)}${op?" · "+esc(op):""}</span><ul>${(f.kosullar||[]).map(c=>`<li>${esc(cn(c.c,o.buro||1))} <b style="display:inline">${esc(mode(c))}</b></li>`).join("")}</ul></div>`}
+function stats(){const act=U.filter(u=>u.rol==="admin"||u.bitis>=TODAY).length;const ist=x=>new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Istanbul"}).format(new Date(x));const td=U.filter(u=>u.olusma&&ist(u.olusma)===TODAY).length;
+  const exp7=U.filter(u=>u.rol!=="admin"&&u.bitis>=TODAY&&u.bitis<=addD(TODAY,2)).length;
+  $("stats").innerHTML=[[U.length,"Toplam üye"],[act,"Aktif üyelik"],[td,"Bugün kayıt"],[U.filter(u=>!u.tg_onay&&u.rol!=="admin"&&u.bitis>=TODAY).length,"Telegram onayı bekleyen"],[exp7,"2 gün içinde bitecek"],[F.length,"Kayıtlı filtre"]].map(([n,t])=>`<div class="st"><b>${n}</b><span>${t}</span></div>`).join("")}
+/* şu an sitede: son 3 dakikada sinyal gönderenler (uygulama açıkken her dakika gönderir) */
+const ONL_MS=3*60*1000;const isOn=u=>u.son_gorulme&&Date.now()-new Date(u.son_gorulme).getTime()<ONL_MS;
+const ago=x=>{if(!x)return"hiç";const m=Math.round((Date.now()-new Date(x).getTime())/60000);return m<1?"şimdi":m<60?m+" dk önce":m<1440?Math.round(m/60)+" sa önce":Math.round(m/1440)+" gün önce"};
+function onl(){const L=U.filter(isOn).sort((a,b)=>String(b.son_gorulme).localeCompare(String(a.son_gorulme)));
+  $("onl").innerHTML=`<div class="onh"><span class="dot"></span><b>Şu an sitede: ${L.length}</b><span class="mut">her 30 saniyede yenilenir</span></div>`+(L.length?`<div class="onp">${L.map(u=>`<button class="onc" data-go="${u.id}"><span class="dot"></span>${esc(u.ad||u.email)}<small>${ago(u.son_gorulme)}</small></button>`).join("")}</div>`:`<div class="mut" style="padding:4px 2px">Şu an uygulamayı açık tutan üye yok.</div>`)}
+async function onlRefresh(){const {data}=await SB.from("profiles").select("id,son_gorulme");if(data){data.forEach(d=>{const u=U.find(x=>x.id===d.id);if(u)u.son_gorulme=d.son_gorulme});onl()}}
+function draw(){
+  const q=$("q").value.trim().toLocaleLowerCase("tr");const nm=Object.fromEntries(U.map(u=>[u.id,u.ad||u.email]));
+  if(tab==="flt"){const L=F.filter(f=>!q||(f.ad+" "+(nm[f.user_id]||"")).toLocaleLowerCase("tr").includes(q));
+    $("list").innerHTML=L.length?L.map(f=>fHtml(f,nm[f.user_id]||"?")).join(""):`<div class="empty">Filtre yok.</div>`;return}
+  const fc={};F.forEach(f=>fc[f.user_id]=(fc[f.user_id]||0)+1);
+  let L=U.filter(u=>!q||((u.ad||"")+" "+(u.email||"")).toLocaleLowerCase("tr").includes(q)||F.some(f=>f.user_id===u.id&&f.ad.toLocaleLowerCase("tr").includes(q)));
+  const s=$("srt").value;if(s==="onay")L=L.filter(u=>!u.tg_onay&&u.rol!=="admin");L.sort((a,b)=>s==="giris"?String(b.son_giris||"").localeCompare(String(a.son_giris||"")):s==="bitis"?a.bitis.localeCompare(b.bitis):s==="filtre"?(fc[b.id]||0)-(fc[a.id]||0):String(b.olusma).localeCompare(String(a.olusma)));
+  $("list").innerHTML=L.length?L.map(u=>{const on=u.rol==="admin"||u.bitis>=TODAY;const mine=F.filter(f=>f.user_id===u.id);
+    return `<div class="u" data-id="${u.id}"><div class="h" data-tg="${u.id}"><div><div class="nm">${esc(u.ad||"(isimsiz)")}</div><div class="em">${esc(u.email)}</div></div>
+    <div style="text-align:right">${u.yasak?`<span class="bd ban">YASAKLI</span>`:u.rol==="admin"?`<span class="bd adm">ADMIN</span>`:on?`<span class="bd on">${dl(u.bitis)}'e kadar</span>`:`<span class="bd off">Bitti · ${dl(u.bitis)}</span>`}${u.rol!=="admin"?(u.tg_onay?`<div class="mut" style="color:var(--win)">✓ Telegram</div>`:`<div class="mut" style="color:var(--lose)">Telegram bekleniyor</div>`):""}<div class="mut">${mine.length} filtre</div></div></div>
+    <div class="meta"><span>Kayıt: ${dt(u.olusma)}</span><span>Son giriş: ${dt(u.son_giris)}</span><span>${isOn(u)?'<b style="color:var(--acc)">● Şu an sitede</b>':"Son görülme: "+ago(u.son_gorulme)}</span></div>
+    ${open.has(u.id)?`<div class="det">${u.rol!=="admin"?`<div class="row" style="margin-bottom:10px"><span class="mut">Üyelik:</span><button class="btn sm mint" data-add="7">+7 gün</button><button class="btn sm mint" data-add="30">+30 gün</button><button class="btn sm mint" data-add="90">+90 gün</button><button class="btn sm red" data-end="1">Bitir</button></div>`:""}
+      ${u.rol!=="admin"?`<div class="row" style="margin-bottom:10px"><span class="mut">Telegram:</span>${u.tg_onay?`<button class="btn sm ghost" data-tg2="0">✓ Yazdı · geri al</button>`:`<button class="btn sm mint" data-tg2="1">Telegram'dan yazdı ✓</button>`}</div>`:""}
+      ${u.id!==ME&&!["eb4c6192-afb3-46bd-be84-1ac8a3ba97b4","af30f37f-c9bb-42cd-be77-72c702d44108"].includes(u.id)?`<div class="row" style="margin-bottom:10px"><span class="mut">Erişim:</span>${u.yasak?`<span class="bd ban">Yasaklı · siteye giremez</span><button class="btn sm ghost" data-ban="0">Yasağı kaldır</button>`:`<button class="btn sm red" data-ban="1">Üyeyi yasakla</button><span class="mut" style="font-size:12px">Giriş yapamaz, açık oturumu kapanır, verileri göremez.</span>`}</div>`:""}
+      <div class="row" style="margin-bottom:10px"><span class="mut">Yetki:</span>${u.id===ME?`<span class="mut">Bu senin hesabın</span>`:u.rol==="admin"?`<button class="btn sm red" data-rol="uye">Adminlikten çıkar</button>`:`<button class="btn sm ghost" data-rol="admin">Admin yap</button>`}</div>
+      <textarea data-note placeholder="Bu üye hakkında notun (sadece sen görürsün)">${esc(u.not_admin||"")}</textarea><div class="row" style="margin:6px 0 12px"><button class="btn sm ghost" data-savenote>Notu kaydet</button><span class="mut" data-msg></span></div>
+      <h2>Filtreleri</h2>${mine.length?mine.map(f=>fHtml(f)).join(""):`<div class="mut">Henüz filtre kaydetmemiş.</div>`}</div>`:""}</div>`}).join(""):`<div class="empty">Üye bulunamadı.</div>`}
+setInterval(()=>{if(U.length&&!document.hidden)onlRefresh()},30000);
+document.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(!g)return;const el=document.querySelector(`[data-id="${g.dataset.go}"]`);if(el){el.scrollIntoView({behavior:"smooth",block:"center"});el.classList.add("hl");setTimeout(()=>el.classList.remove("hl"),1600)}});
+async function refresh(){
+  const [{data:u},{data:f}]=await Promise.all([SB.from("profiles").select("*"),SB.from("filtreler").select("*").order("guncel",{ascending:false})]);
+  U=u||[];F=f||[];stats();onl();draw()}
+async function upd(id,patch,el){const {error}=await SB.from("profiles").update(patch).eq("id",id);if(error){alert("Kaydedilemedi: "+error.message);return}
+  const u=U.find(x=>x.id===id);Object.assign(u,patch);stats();draw();const m=document.querySelector(`[data-id="${id}"] [data-msg]`);if(m)m.textContent="Kaydedildi."}
+$("list").addEventListener("click",e=>{const card=e.target.closest("[data-id]");if(!card)return;const id=card.dataset.id;const u=U.find(x=>x.id===id);
+  if(e.target.closest("[data-tg]")){open.has(id)?open.delete(id):open.add(id);draw();return}
+  const a=e.target.closest("[data-add]");if(a){const base=u.bitis>=TODAY?u.bitis:addD(TODAY,-1);upd(id,{bitis:addD(base,+a.dataset.add)});return}
+  if(e.target.closest("[data-end]")){if(confirmEnd(card))upd(id,{bitis:addD(TODAY,-1)});return}
+  const t2=e.target.closest("[data-tg2]");if(t2){upd(id,{tg_onay:t2.dataset.tg2==="1"});return}
+  const r=e.target.closest("[data-rol]");if(r){if(!r.dataset.ok){r.dataset.ok=1;r.textContent=r.dataset.rol==="admin"?"Emin misin? Admin yap":"Emin misin? Çıkar";return}upd(id,{rol:r.dataset.rol});return}
+  const bn=e.target.closest("[data-ban]");if(bn){const on=bn.dataset.ban==="1";if(on&&!bn.dataset.ok){bn.dataset.ok=1;bn.textContent="Emin misin? Yasakla";return}
+    bn.disabled=true;SB.rpc("uye_yasakla",{uid:id,durum:on}).then(({error})=>{if(error){alert("Yapılamadı: "+error.message);bn.disabled=false;return}const x=U.find(v=>v.id===id);if(x)x.yasak=on;stats();draw()});return}
+  if(e.target.closest("[data-savenote]"))upd(id,{not_admin:card.querySelector("[data-note]").value})});
+function confirmEnd(card){const b=card.querySelector("[data-end]");if(b.dataset.ok)return true;b.dataset.ok=1;b.textContent="Emin misin? Bitir";return false}
+document.querySelectorAll("[data-t]").forEach(b=>b.addEventListener("click",()=>{tab=b.dataset.t;document.querySelectorAll("[data-t]").forEach(x=>x.classList.toggle("on",x===b));$("srt").hidden=tab!=="uye";draw()}));
+$("q").addEventListener("input",draw);$("srt").addEventListener("change",draw);
+$("out").addEventListener("click",async e=>{e.preventDefault();await SB.auth.signOut();location.reload()});
+async function enter(user){ME=user.id;
+  const {data:p}=await SB.from("profiles").select("rol").eq("id",user.id).maybeSingle();
+  if(!p||p.rol!=="admin"){$("gate").hidden=false;$("gM").textContent="Bu hesap admin değil.";return}
+  $("gate").hidden=true;$("body").hidden=false;
+  const {data:a}=await SB.from("anahtar").select("k").eq("id",1).maybeSingle();if(a)await loadCols(a.k);
+  refresh();setInterval(refresh,60000)}
+$("fL").addEventListener("submit",async e=>{e.preventDefault();$("gM").textContent="Giriş yapılıyor…";const {data,error}=await SB.auth.signInWithPassword({email:$("lM").value.trim(),password:$("lP").value});
+  if(error){$("gM").textContent="E-posta ya da şifre hatalı.";return}enter(data.user)});
+(async()=>{if(!window.supabase||SB_URL.indexOf("supabase")<0){$("gate").hidden=false;$("gM").textContent="Veritabanı henüz bağlanmadı.";return}
+  SB=window.supabase.createClient(SB_URL,SB_KEY);const {data:{session}}=await SB.auth.getSession();if(session)enter(session.user);else $("gate").hidden=false})();
+}
+</script>
+</body>
+</html>
